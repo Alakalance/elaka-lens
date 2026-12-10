@@ -323,6 +323,28 @@ export default function App() {
     setAreaFilter({ division: '', district: '', upazila: '', union: '' });
   };
 
+  // Dedicated admin address: visiting /admin shows only the admin
+  // login/dashboard — a separate admin page, not a popup on the public site.
+  const isAdminRoute =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '') === '/admin';
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100">
+        <AdminPanel
+          data={data}
+          onUpdateData={updateData}
+          onClose={() => {
+            window.location.href = '/';
+          }}
+          lang={lang}
+          onLanguageChange={setLang}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans antialiased selection:bg-sky-200 dark:selection:bg-sky-900 selection:text-sky-900 dark:selection:text-sky-100 transition-colors duration-200">
       {/* 1. Top Bar */}
@@ -331,7 +353,9 @@ export default function App() {
         theme={theme}
         onThemeToggle={handleToggleTheme}
         onLanguageChange={setLang}
-        onOpenAdmin={() => setIsAdminOpen(true)}
+        onOpenAdmin={() => {
+          window.location.href = '/admin';
+        }}
         onOpenPage={(page) => setActiveExtraPage(page)}
         onOpenRequestPortal={() => handleOpenRequestModal('blood')}
         settings={data.settings}
