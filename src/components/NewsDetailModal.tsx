@@ -10,7 +10,6 @@ import {
   Clock,
   Eye,
   MapPin,
-  ExternalLink,
   MessageSquare,
   Send,
   AlertCircle,
@@ -284,23 +283,12 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
             );
           })()}
 
-          {/* Mandatory Source Box */}
+          {/* Mandatory Source Box — source name only, never a link to the original site */}
           <div className="p-4 bg-sky-50/70 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="text-slate-700 dark:text-slate-300">
               <span className="font-bold text-sky-950 dark:text-sky-200">{t('article.source', lang)}: </span>
               <span>{post.source_name}</span>
             </div>
-            {post.source_url && (
-              <a
-                href={post.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400 font-bold hover:underline"
-              >
-                <span>{lang === 'bn' ? 'মূল উৎস দেখুন' : 'View Original Source'}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
           </div>
 
           {/* Article Bottom / Before Related News Banner */}

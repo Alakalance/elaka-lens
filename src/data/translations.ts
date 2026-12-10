@@ -74,7 +74,7 @@ export const TRANSLATIONS = {
   },
   article: {
     author: { bn: 'প্রতিবেদক', en: 'Reporter' },
-    source: { bn: 'উৎস/সোর্স', en: 'Source' },
+    source: { bn: 'মূল উৎস', en: 'Original Source' },
     reading_time: { bn: 'মিনিট পাঠ', en: 'min read' },
     views: { bn: 'বার পঠিত', en: 'views' },
     published_on: { bn: 'প্রকাশিত', en: 'Published' },
