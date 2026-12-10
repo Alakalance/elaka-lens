@@ -102,7 +102,6 @@ export default function App() {
   const [activeNewsPost, setActiveNewsPost] = useState<NewsPost | null>(null);
   const [activeLocalInfo, setActiveLocalInfo] = useState<LocalInfoItem | null>(null);
   const [activeExtraPage, setActiveExtraPage] = useState<string | null>(null);
-  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
   const [isRequestModalOpen, setIsRequestModalOpen] = useState<boolean>(false);
   const [requestDefaultCategory, setRequestDefaultCategory] = useState<CommunityRequestCategory>('blood');
 
@@ -355,9 +354,6 @@ export default function App() {
         theme={theme}
         onThemeToggle={handleToggleTheme}
         onLanguageChange={setLang}
-        onOpenAdmin={() => {
-          window.location.href = '/admin';
-        }}
         onOpenPage={(page) => setActiveExtraPage(page)}
         onOpenRequestPortal={() => handleOpenRequestModal('blood')}
         settings={data.settings}
@@ -615,17 +611,6 @@ export default function App() {
           onClose={() => setActiveExtraPage(null)}
           settings={data.settings}
           onSubmitAdProposal={handleAddAdProposal}
-        />
-      )}
-
-      {/* D: Admin Panel CMS */}
-      {isAdminOpen && (
-        <AdminPanel
-          data={data}
-          onUpdateData={updateData}
-          onClose={() => setIsAdminOpen(false)}
-          lang={lang}
-          onLanguageChange={setLang}
         />
       )}
 

@@ -13,7 +13,6 @@ import {
 } from '../utils/liveWeather';
 import {
   Globe,
-  Lock,
   Sun,
   Moon,
   PlusCircle,
@@ -31,7 +30,6 @@ interface TopBarProps {
   theme: ThemeMode;
   onThemeToggle: () => void;
   onLanguageChange: (lang: Language) => void;
-  onOpenAdmin: () => void;
   onOpenPage: (page: string) => void;
   onOpenRequestPortal?: () => void;
   settings: SiteSettings;
@@ -49,7 +47,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   theme,
   onThemeToggle,
   onLanguageChange,
-  onOpenAdmin,
   onOpenPage,
   onOpenRequestPortal,
   settings
@@ -442,16 +439,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span>{lang === 'bn' ? 'English' : 'বাংলা'}</span>
           </button>
 
-          {/* Admin Button */}
-          <button
-            id="admin-login-shortcut-btn"
-            onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1 bg-slate-200/80 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 px-2.5 py-1 rounded-md border border-[#ddd2bd] dark:border-slate-700 font-semibold cursor-pointer transition"
-            title={lang === 'bn' ? 'অ্যাডমিন ও রিপোর্টার প্যানেল' : 'Admin & Reporter Portal'}
-          >
-            <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
-          </button>
         </div>
       </div>
     </div>
