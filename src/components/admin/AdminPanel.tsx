@@ -33,7 +33,7 @@ import {
   renderCommunityCategoryIcon
 } from '../CommunityRequestPortal';
 import { exportNetlifyZip } from '../../utils/zipExporter';
-import { supabase, SUPER_ADMIN_EMAIL } from '../../lib/supabase';
+import { supabase, SUPER_ADMIN_EMAIL, createStaffAuthAccount } from '../../lib/supabase';
 import {
   X,
   FileText,
@@ -779,9 +779,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   };
 
   /* ----------------- Staff User Management (Super Admin Only) ----------------- */
-  const handleAddStaff = (newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>) => {
+  // Adding staff creates a REAL login account in Supabase Auth (email +
+  // password the Super Admin sets) and a staff_users row (name, email, role).
+  // The password lives only in Auth, hashed — never in the staff table.
+  // The staff member can then sign in at /admin with that email/password,
+  // and the same row shows up in Supabase automatically (two-way sync:
+  // rows added in Supabase Table Editor appear on the site on next load).
+  const handleAddStaff = async (
+    newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const authResult = await createStaffAuthAccount(
+      newStaff.email.trim().toLowerCase(),
+      newStaff.password || ''
+    );
+    if (!authResult.ok) {
+      return { ok: false, error: authResult.error };
+    }
+
     const created: StaffUser = {
-      ...newStaff,
+      name: newStaff.name,
+      email: newStaff.email.trim().toLowerCase(),
+      role: newStaff.role,
+      is_custom_role: newStaff.is_custom_role,
       id: `staff-${Date.now()}`,
       status: 'active',
       created_at: new Date().toISOString()
@@ -792,9 +811,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }));
     showToast(
       isBn
-        ? `নতুন স্টাফ "${created.name}" (${created.role}) সফলভাবে যুক্ত হয়েছে!`
-        : `New staff "${created.name}" (${created.role}) added!`
+        ? `নতুন স্টাফ "${created.name}" (${created.role}) সফলভাবে যুক্ত হয়েছে! তিনি এখন /admin-এ লগইন করতে পারবেন।`
+        : `New staff "${created.name}" (${created.role}) added! They can now sign in at /admin.`
     );
+    return { ok: true };
   };
 
   const handleToggleStaffStatus = (id: string) => {

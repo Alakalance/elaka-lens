@@ -22,7 +22,9 @@ interface UserManagementPageProps {
   currentUserRole?: UserRole;
   lang?: Language;
   staffUsers: StaffUser[];
-  onAddStaff: (newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>) => void;
+  onAddStaff: (
+    newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>
+  ) => Promise<{ ok: boolean; error?: string }>;
   onToggleStatus: (id: string) => void;
   onDeleteStaff: (id: string) => void;
 }
@@ -49,6 +51,8 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   const [selectedRole, setSelectedRole] = useState<string>('Editor');
   const [customRole, setCustomRole] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Super Admin only guard
@@ -78,9 +82,10 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
 
   const isCustomRoleSelected = selectedRole === CUSTOM_ROLE_OPTION;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setFormSuccess(null);
 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
@@ -119,13 +124,30 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       return;
     }
 
-    onAddStaff({
+    // Creates the real login account in Supabase Auth AND the staff row.
+    setIsSubmitting(true);
+    const result = await onAddStaff({
       name: trimmedName,
       email: trimmedEmail,
       password,
       role: finalRole,
       is_custom_role: isCustomRoleSelected
     });
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      setFormError(
+        result.error ||
+          (isBn ? 'স্টাফ যুক্ত করা যায়নি। আবার চেষ্টা করুন।' : 'Could not add staff. Please try again.')
+      );
+      return;
+    }
+
+    setFormSuccess(
+      isBn
+        ? `"${trimmedName}" যুক্ত হয়েছে — তিনি ${trimmedEmail} ও আপনার দেওয়া পাসওয়ার্ড দিয়ে /admin-এ লগইন করতে পারবেন।`
+        : `"${trimmedName}" added — they can now sign in at /admin with ${trimmedEmail} and the password you set.`
+    );
 
     // Reset form
     setName('');
@@ -198,7 +220,9 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
             <div>
               <h3 className="font-bold text-base text-white">Add New Staff</h3>
               <p className="text-[11px] text-slate-400">
-                {isBn ? 'নতুন স্টাফ/সদস্যের তথ্য ও পদবি (Role) নির্বাচন করুন' : 'Enter staff details and assign a role'}
+                {isBn
+                  ? 'নতুন স্টাফের নাম, ইমেইল, পাসওয়ার্ড ও পদবি (Role) দিন — তিনি ওই ইমেইল-পাসওয়ার্ড দিয়ে /admin-এ লগইন করতে পারবেন'
+                  : 'Enter name, email, password and role — they will sign in at /admin with that email and password'}
               </p>
             </div>
           </div>
@@ -206,6 +230,12 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
           {formError && (
             <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-medium">
               ⚠️ {formError}
+            </div>
+          )}
+
+          {formSuccess && (
+            <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs font-medium leading-relaxed">
+              ✅ {formSuccess}
             </div>
           )}
 
@@ -327,10 +357,19 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
 
             <button
               type="submit"
-              className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+              disabled={isSubmitting}
+              className="w-full bg-sky-600 hover:bg-sky-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{isBn ? 'নতুন স্টাফ যুক্ত করুন (Add Staff)' : 'Add New Staff'}</span>
+              <span>
+                {isSubmitting
+                  ? isBn
+                    ? 'অ্যাকাউন্ট তৈরি হচ্ছে...'
+                    : 'Creating account...'
+                  : isBn
+                    ? 'নতুন স্টাফ যুক্ত করুন (Add Staff)'
+                    : 'Add New Staff'}
+              </span>
             </button>
           </form>
         </div>

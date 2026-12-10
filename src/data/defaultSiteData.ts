@@ -1065,44 +1065,10 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       created_at: '2026-11-18T04:15:00Z'
     }
   ],
-  staff_users: [
-    {
-      id: 'staff-1',
-      name: 'Super Admin',
-      email: 'admin@elakalens.local',
-      role: 'Super Admin',
-      is_custom_role: false,
-      status: 'active',
-      created_at: '2026-09-01T08:00:00Z'
-    },
-    {
-      id: 'staff-2',
-      name: 'Editor Kabir',
-      email: 'kabir.editor@elakalens.local',
-      role: 'Editor',
-      is_custom_role: false,
-      status: 'active',
-      created_at: '2026-09-05T10:00:00Z'
-    },
-    {
-      id: 'staff-3',
-      name: 'Reporter Rana',
-      email: 'rana.reporter@elakalens.local',
-      role: 'Reporter',
-      is_custom_role: false,
-      status: 'active',
-      created_at: '2026-09-10T11:30:00Z'
-    },
-    {
-      id: 'staff-4',
-      name: 'Ads Manager',
-      email: 'ads@elakalens.local',
-      role: 'Ad Manager',
-      is_custom_role: false,
-      status: 'active',
-      created_at: '2026-09-12T09:15:00Z'
-    }
-  ]
+  // No demo staff: the Super Admin adds real staff from User Management.
+  // Each added staff member gets a real Supabase Auth account, so they can
+  // sign in at /admin with the email and password the Super Admin sets.
+  staff_users: []
 };
 
 INITIAL_SITE_DATA.news_posts = INITIAL_SITE_DATA.posts;

@@ -334,8 +334,9 @@ function rowToStaff(row: DbRow): StaffUser {
 
 function staffToRow(item: StaffUser): DbRow {
   // SECURITY: never sync passwords to Supabase. Passwords belong in
-  // Supabase Auth, not in a table. The admin login fallback for the demo
-  // accounts lives in AdminPanel.tsx and must be replaced before launch.
+  // Supabase Auth, not in a table. Staff login accounts are created in
+  // Auth (see createStaffAuthAccount in lib/supabase); this table holds
+  // only name, email, role and status.
   return {
     id: item.id,
     name: item.name,
