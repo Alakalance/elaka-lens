@@ -20,6 +20,7 @@ import { BreakingTicker } from './components/BreakingTicker';
 import { FeaturedNewsSection } from './components/FeaturedNewsSection';
 import { LocalInfoCenter } from './components/LocalInfoCenter';
 import { LatestNewsGrid } from './components/LatestNewsGrid';
+import { CategorySections } from './components/CategorySections';
 import { BusinessDirectorySection } from './components/BusinessDirectorySection';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
@@ -472,6 +473,20 @@ export default function App() {
           </div>
         </div>
 
+        {/* Newspaper-style category sections (Prothom Alo / Daily Star style):
+            one block per category with its own stories, only on the
+            unfiltered homepage so category filtering stays clean. */}
+        {selectedCategory === 'all' && !searchQuery && (
+          <CategorySections
+            posts={allNewsPosts}
+            lang={lang}
+            onPostClick={handleOpenNewsPost}
+            onSelectCategory={(cat) => {
+              setSelectedCategory(cat);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
 
         {/* Homepage Middle / Between-Sections Ad Banner Slot */}
         {data.ads?.home_middle && data.ads.home_middle.enabled && (
