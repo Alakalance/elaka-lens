@@ -47,7 +47,7 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({
           onTouchCancel={() => setIsPaused(false)}
         >
           <div
-            className="inline-flex items-center gap-8 animate-marquee-slow"
+            className="inline-flex items-center gap-8 animate-marquee-medium"
             style={{ animationPlayState: isPaused ? 'paused' : 'running' }}
           >
             {displayList.map((post, index) => {
