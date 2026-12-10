@@ -87,7 +87,7 @@
   background-image:
     radial-gradient(ellipse 60rem 36rem at 18% 30%, rgba(56, 189, 248, 0.30), transparent 70%),
     radial-gradient(ellipse 55rem 34rem at 85% 58%, rgba(99, 102, 241, 0.26), transparent 70%),
-    radial-gradient(ellipse 50rem 30rem at 12% 85%, rgba(251, 191, 36, 0.14), transparent 70%),
+    radial-gradient(ellipse 50rem 30rem at 12% 85%, rgba(251, 191, 36, 0.20), transparent 70%),
     radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1.4px);
   background-size: auto, auto, auto, 24px 24px;
   background-attachment: fixed, fixed, fixed, scroll;
