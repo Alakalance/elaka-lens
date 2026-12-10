@@ -33,6 +33,7 @@ import {
   renderCommunityCategoryIcon
 } from '../CommunityRequestPortal';
 import { exportNetlifyZip } from '../../utils/zipExporter';
+import { supabase, SUPER_ADMIN_EMAIL } from '../../lib/supabase';
 import {
   X,
   FileText,
@@ -81,15 +82,6 @@ interface AdminPanelProps {
   onLanguageChange?: (lang: Language) => void;
 }
 
-const ADMIN_SESSION_KEY = 'elakalens_admin_session';
-
-const DEFAULT_STAFF_PASSWORDS: Record<string, string> = {
-  'admin@elakalens.local': 'admin123',
-  'kabir.editor@elakalens.local': 'editor123',
-  'rana.reporter@elakalens.local': 'reporter123',
-  'ads@elakalens.local': 'ads123'
-};
-
 function mapStaffRoleToUserRole(roleName: string): UserRole {
   const normalized = roleName.trim().toLowerCase();
   if (normalized === 'super admin' || normalized === 'super_admin') return 'super_admin';
@@ -127,32 +119,67 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const isBn = adminLang === 'bn';
   const fmt = (n: number | string) => (isBn ? toBengaliDigits(n) : String(n));
-  // Persisted Authentication State
-  const [currentUser, setCurrentUser] = useState<ActiveAdminSession | null>(() => {
-    try {
-      const saved = localStorage.getItem(ADMIN_SESSION_KEY);
-      if (saved === 'logged_out') return null;
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.role && parsed.name) return parsed as ActiveAdminSession;
-      }
-    } catch {
-      // Ignore storage errors
+  // Supabase Auth session — no auto-login and no passwords in code.
+  // supabase-js persists the session itself after sign-in.
+  const [currentUser, setCurrentUser] = useState<ActiveAdminSession | null>(null);
+
+  // Resolve a Supabase Auth user to an admin session: a staff row wins,
+  // otherwise the configured Super Admin email is Super Admin.
+  const resolveAuthSession = (authEmail: string | undefined): ActiveAdminSession | null => {
+    if (!authEmail) return null;
+    const normalizedEmail = authEmail.trim().toLowerCase();
+    const matchedStaff = (data.staff_users || []).find(
+      (u) => u.email.trim().toLowerCase() === normalizedEmail
+    );
+    if (matchedStaff) {
+      if (matchedStaff.status !== 'active') return null;
+      const mappedRole = mapStaffRoleToUserRole(matchedStaff.role);
+      return {
+        id: matchedStaff.id,
+        name: matchedStaff.name,
+        email: matchedStaff.email,
+        role: mappedRole,
+        roleLabel: matchedStaff.role
+      };
     }
-    return {
-      id: 'staff-1',
-      name: 'Super Admin',
-      email: 'admin@elakalens.local',
-      role: 'super_admin',
-      roleLabel: 'Super Admin'
+    if (normalizedEmail === SUPER_ADMIN_EMAIL) {
+      return {
+        name: 'Super Admin',
+        email: SUPER_ADMIN_EMAIL,
+        role: 'super_admin',
+        roleLabel: 'Super Admin'
+      };
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return;
+      setCurrentUser(resolveAuthSession(session?.user?.email));
+    });
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setCurrentUser(resolveAuthSession(session?.user?.email));
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
     };
-  });
+    // Re-resolve when staff data loads so roles apply once staff_users arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.staff_users]);
 
   // Login Form State (shown after Logout)
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginInfo, setLoginInfo] = useState<string | null>(null);
 
   // Current active tab in Admin
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -186,25 +213,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const canPublishPosts = activeRole === 'super_admin' || activeRole === 'editor';
   const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
 
-  const persistSession = (session: ActiveAdminSession | null) => {
-    try {
-      if (session) {
-        localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
-      } else {
-        localStorage.setItem(ADMIN_SESSION_KEY, 'logged_out');
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
   // Super Admin preview switch (strictly guarded so non-super-admin roles can NEVER switch roles)
   const loginAs = (name: string, role: UserRole) => {
     if (currentUser?.role !== 'super_admin') return;
     const roleLabel = TEAM_ROLES_META.find((r) => r.role === role)?.label || role;
     const nextSession: ActiveAdminSession = { name, role, roleLabel };
     setCurrentUser(nextSession);
-    persistSession(nextSession);
     if (!canAccessAdminTab(role, activeTab)) {
       setActiveTab('overview');
     }
@@ -215,25 +229,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     );
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // Ignore sign-out errors
+    }
     setCurrentUser(null);
-    persistSession(null);
     setActiveTab('overview');
     setLoginEmail('');
     setLoginPassword('');
     setLoginError(null);
   };
 
-  const handleCredentialLogin = (e: React.FormEvent) => {
+  const handleCredentialLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
+    setLoginInfo(null);
+
+    if (!supabase) {
+      setLoginError(
+        isBn
+          ? 'Supabase সংযোগ করা হয়নি, তাই লগইন করা যাচ্ছে না।'
+          : 'Supabase is not connected, so sign-in is unavailable.'
+      );
+      return;
+    }
 
     const normalizedEmail = loginEmail.trim().toLowerCase();
-    const matchedStaff = (data.staff_users || []).find(
-      (u) => u.email.trim().toLowerCase() === normalizedEmail
-    );
+    const { data: authData, error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password: loginPassword
+    });
 
-    if (!matchedStaff) {
+    if (error || !authData?.user) {
+      setLoginError(
+        isBn
+          ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+          : 'Incorrect email or password! Please try again.'
+      );
+      return;
+    }
+
+    const session = resolveAuthSession(authData.user.email);
+    if (!session) {
+      await supabase.auth.signOut();
       setLoginError(
         isBn
           ? 'এই ইমেইল ঠিকানায় কোনো অ্যাডমিন বা স্টাফ অ্যাকাউন্ট পাওয়া যায়নি।'
@@ -242,44 +282,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
 
-    if (matchedStaff.status !== 'active') {
-      setLoginError(
-        isBn
-          ? 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় (Inactive) করা হয়েছে। সুপার অ্যাডমিনের সাথে যোগাযোগ করুন।'
-          : 'Your account is inactive. Please contact the Super Admin.'
-      );
-      return;
-    }
-
-    const expectedPassword =
-      matchedStaff.password || DEFAULT_STAFF_PASSWORDS[normalizedEmail] || '';
-    if (!expectedPassword || loginPassword !== expectedPassword) {
-      setLoginError(
-        isBn
-          ? 'পাসওয়ার্ড সঠিক নয়! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-          : 'Incorrect password! Please try again.'
-      );
-      return;
-    }
-
-    const mappedRole = mapStaffRoleToUserRole(matchedStaff.role);
-    const nextSession: ActiveAdminSession = {
-      id: matchedStaff.id,
-      name: matchedStaff.name,
-      email: matchedStaff.email,
-      role: mappedRole,
-      roleLabel: matchedStaff.role
-    };
-
-    setCurrentUser(nextSession);
-    persistSession(nextSession);
+    setCurrentUser(session);
     setActiveTab('overview');
     setLoginPassword('');
     showToast(
-      isBn
-        ? `স্বাগতম ${matchedStaff.name} (${matchedStaff.role})`
-        : `Welcome ${matchedStaff.name} (${matchedStaff.role})`
+      isBn ? `স্বাগতম ${session.name} (${session.roleLabel || session.role})` : `Welcome ${session.name} (${session.roleLabel || session.role})`
     );
+  };
+
+  // First-time setup: create the Super Admin account in Supabase Auth.
+  // Only the configured Super Admin email can use this.
+  const handleSuperAdminSignup = async () => {
+    setLoginError(null);
+    setLoginInfo(null);
+
+    if (!supabase) {
+      setLoginError(
+        isBn
+          ? 'Supabase সংযোগ করা হয়নি, তাই অ্যাকাউন্ট তৈরি করা যাচ্ছে না।'
+          : 'Supabase is not connected, so the account cannot be created.'
+      );
+      return;
+    }
+
+    const normalizedEmail = loginEmail.trim().toLowerCase();
+    if (normalizedEmail !== SUPER_ADMIN_EMAIL) {
+      setLoginError(
+        isBn
+          ? `শুধুমাত্র ${SUPER_ADMIN_EMAIL} দিয়ে সুপার অ্যাডমিন অ্যাকাউন্ট তৈরি করা যাবে।`
+          : `Only ${SUPER_ADMIN_EMAIL} can create the Super Admin account.`
+      );
+      return;
+    }
+    if (loginPassword.length < 8) {
+      setLoginError(
+        isBn
+          ? 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।'
+          : 'Password must be at least 8 characters.'
+      );
+      return;
+    }
+
+    const { data: authData, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
+      password: loginPassword
+    });
+
+    if (error) {
+      setLoginError(error.message);
+      return;
+    }
+
+    if (authData?.session) {
+      const session = resolveAuthSession(authData.session.user?.email);
+      if (session) setCurrentUser(session);
+      setActiveTab('overview');
+      setLoginPassword('');
+      showToast(isBn ? 'সুপার অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে!' : 'Super Admin account created!');
+    } else {
+      setLoginInfo(
+        isBn
+          ? 'অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে পাঠানো কনফার্মেশন লিংকে ক্লিক করুন, তারপর এখানে লগইন করুন।'
+          : 'Account created! Click the confirmation link sent to your email, then sign in here.'
+      );
+      setLoginPassword('');
+    }
   };
 
   // Safe data arrays to prevent any undefined length errors
@@ -858,6 +925,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
           )}
 
+          {loginInfo && (
+            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs font-medium">
+              ✅ {loginInfo}
+            </div>
+          )}
+
           <form onSubmit={handleCredentialLogin} className="space-y-4 text-xs">
             <div className="space-y-1.5">
               <label className="font-semibold text-slate-300 block">
@@ -871,7 +944,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   autoFocus
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="staff@elakalens.local"
+                  placeholder="222nexoramedia@gmail.com"
                   className="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-slate-500 outline-none transition"
                 />
               </div>
@@ -907,12 +980,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             >
               {isBn ? 'লগইন করুন (Sign In)' : 'Sign In'}
             </button>
+
+            <button
+              type="button"
+              onClick={handleSuperAdminSignup}
+              className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer border border-slate-700"
+            >
+              {isBn
+                ? 'প্রথমবার? সুপার অ্যাডমিন অ্যাকাউন্ট তৈরি করুন'
+                : 'First time? Create the Super Admin account'}
+            </button>
           </form>
 
           <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
             {isBn
-              ? 'সুপার অ্যাডমিন কর্তৃক ইউজার ম্যানেজমেন্ট থেকে যুক্ত করা যেকোনো স্টাফের ইমেইল ও পাসওয়ার্ড দিয়ে এখানে লগইন করা যাবে। প্রত্যেকে শুধুমাত্র নিজ নিজ পদের (Role) অনুমোদিত সেকশনই দেখতে পাবেন।'
-              : 'Any staff account created by the Super Admin in User Management can sign in here. Each role only sees its authorized sections.'}
+              ? `লগইন এখন Supabase Auth দিয়ে হয় — কোডে কোনো পাসওয়ার্ড রাখা নেই। প্রথমবার উপরের ইমেইল (${SUPER_ADMIN_EMAIL}) ও নিজের পছন্দের পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) দিয়ে অ্যাকাউন্ট তৈরি করুন, তারপর লগইন করুন।`
+              : `Sign-in now uses Supabase Auth — no passwords are stored in code. The first time, create the account with the email above (${SUPER_ADMIN_EMAIL}) and a password of your choice (at least 8 characters), then sign in.`}
           </div>
         </div>
       </div>

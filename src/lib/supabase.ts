@@ -11,6 +11,10 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(supabaseUrl && supabaseAnonKey);
 }
 
+// The one email allowed to create the Super Admin account and sign in as
+// Super Admin. Not a secret, just an allowlist — change it if ownership changes.
+export const SUPER_ADMIN_EMAIL = '222nexoramedia@gmail.com';
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured()
   ? createClient(supabaseUrl as string, supabaseAnonKey as string)
   : null;

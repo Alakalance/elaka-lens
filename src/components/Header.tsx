@@ -35,9 +35,14 @@ export const Header: React.FC<HeaderProps> = ({
               className="cursor-pointer flex items-center gap-3 select-none text-left"
             >
               <img
-                src="/assets/aistudio/image_3e3b8b8c.png"
+                src="/assets/logo.svg"
                 alt="এলাকালেন্স | ElakaLens"
-                className="h-14 sm:h-18 w-auto max-w-[280px] sm:max-w-[340px] object-contain hover:opacity-95 transition"
+                className="h-14 sm:h-18 w-auto max-w-[280px] sm:max-w-[340px] object-contain hover:opacity-95 transition dark:hidden"
+              />
+              <img
+                src="/assets/logo-dark.svg"
+                alt="এলাকালেন্স | ElakaLens"
+                className="hidden dark:block h-14 sm:h-18 w-auto max-w-[280px] sm:max-w-[340px] object-contain hover:opacity-95 transition"
               />
             </div>
           </div>

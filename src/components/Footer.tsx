@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 1 & 2: Brand & About */}
           <div className="lg:col-span-2 space-y-4">
             <img
-              src="/assets/aistudio/image_3e3b8b8c.png"
+              src="/assets/logo-dark.svg"
               alt="এলাকালেন্স | ElakaLens"
               className="h-14 sm:h-16 w-auto object-contain"
             />
