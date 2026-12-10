@@ -413,348 +413,8 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       status: 'published'
     }
   ],
-  local_info: [
-    {
-      id: 'info-1',
-      slug: 'savar-trade-license-renewal-camp-2026',
-      category: 'notice',
-      title_bn: 'সাভার পৌরসভা: ২০২৬-২৭ অর্থবছরের হোল্ডিং ট্যাক্স ও ট্রেড লাইসেন্স নবায়ন ক্যাম্প',
-      title_en: 'Savar Municipality: Holding Tax & Trade License Renewal Outreach Camp 2026',
-      details_bn: 'সাভার পৌরসভার নাগরিক ও ব্যবসায়ীদের সুবিধার জন্য ১ থেকে ৯ নং ওয়ার্ডে পর্যায়ক্রমে বিশেষ ক্যাম্পেইন পরিচালিত হচ্ছে। ক্যাম্প চলাকালীন ১৫% সারচার্জ মওকুফ সুবিধা মিলবে। প্রয়োজনীয় কাগজপত্র: পূর্ববর্তী ট্যাক্স রসিদ, জাতীয় পরিচয়পত্রের কপি ও সাম্প্রতিক ছবি।',
-      details_en: 'Savar Municipality is convening dedicated one-stop booths across Wards 1 through 9. A 15% surcharge waiver is granted during this promotional period. Required documents: prior receipt, NID photocopy, and passport-size photographs.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Savar',
-        municipality: 'সাভার পৌরসভা',
-        address_bn: 'পৌরসভা ভবন প্রাঙ্গণ ও ওয়ার্ড কাউন্সিলর অফিসসমূহ',
-        address_en: 'Municipality Premises and Ward Councilor Offices'
-      },
-      contact_phone: '+880 2-7742111',
-      contact_email: 'tax@savarmunicipality.gov.bd',
-      map_url: 'https://maps.google.com/?q=Savar+Municipality',
-      timing_bn: 'প্রতিদিন সকাল ৯:০০ টা হতে বিকাল ৪:০০ টা (শুক্রবার বন্ধ)',
-      timing_en: 'Daily 9:00 AM to 4:00 PM (Closed on Friday)',
-      is_verified: true,
-      extra_data: {
-        ref_no: 'SAV-POURO-2026/TAX-88',
-        fee_structure: 'ব্যবসায়ের ধরন অনুযায়ী সরকারি গেজেট মোতাবেক'
-      },
-      last_updated: '2026-09-08T06:00:00Z',
-      views: 640,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-2',
-      slug: 'dr-tanvir-ahmed-cardiologist-mirpur',
-      category: 'doctor',
-      title_bn: 'ডা. তানভীর আহমেদ (এমবিবিএস, এফসিপিএস - হৃদরোগ ও মেডিসিন বিশেষজ্ঞ)',
-      title_en: 'Dr. Tanvir Ahmed (MBBS, FCPS - Cardiologist & Medicine Specialist)',
-      details_bn: 'জাতীয় হৃদরোগ ইনস্টিটিউটের প্রাক্তন কনসালটেন্ট। উচ্চ রক্তচাপ, হৃদস্পন্দন সমস্যা, এনজিওগ্রাম পরামর্শ ও বুক ব্যথার নির্ভরযোগ্য চিকিৎসা প্রদান করেন। চেম্বারে ইসিজি ও ইকো-কার্ডিওগ্রাফি সুবিধা রয়েছে।',
-      details_en: 'Former Consultant, National Institute of Cardiovascular Diseases. Specializes in hypertension, cardiac rhythm management, and coronary diagnostics. In-house ECG and 2D Echocardiography available.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Mirpur',
-        ward: 'ওয়ার্ড ১০',
-        address_bn: 'মিরপুর হার্ট কেয়ার অ্যান্ড ডায়াগনস্টিক, গোলচত্বর সংলগ্ন, ঢাকা-১২১৬',
-        address_en: 'Mirpur Heart Care & Diagnostics, Near Circle-10, Dhaka-1216'
-      },
-      contact_phone: '+880 1819-123456',
-      contact_email: 'appointment@mirpurheartcare.com',
-      map_url: 'https://maps.google.com/?q=Mirpur+10+Dhaka',
-      timing_bn: 'শনিবার হতে বৃহস্পতিবার: বিকাল ৫:০০ - রাত ৯:০০',
-      timing_en: 'Sat to Thu: 5:00 PM - 9:00 PM',
-      is_verified: true,
-      extra_data: {
-        specialty: 'হৃদরোগ ও মেডিসিন (Cardiology & Internal Medicine)',
-        hospital: 'মিরপুর হার্ট কেয়ার সেন্টার',
-        bmdc_reg: 'A-54219',
-        fee: '৮০০ টাকা (নতুন রোগী), ৫০০ টাকা (পুরাতন)'
-      },
-      last_updated: '2026-09-07T12:00:00Z',
-      views: 1820,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-3',
-      slug: 'dhaka-karwan-bazar-daily-essential-prices',
-      category: 'market',
-      title_bn: 'আজকের বাজার দর: নিত্যপ্রয়োজনীয় পণ্যের পাইকারি ও খুচরা মূল্য তালিকা',
-      title_en: 'Daily Market Commodity Price Index: Wholesale & Retail Benchmark',
-      details_bn: 'কৃষি বিপণন অধিদপ্তর ও স্থানীয় বাজার মনিটরিং কমিটি কর্তৃক নির্ধারিত নিত্যপণ্যের আজ সকালের বাজার পরিস্থিতি। শাকসবজির সরবরাহ স্বাভাবিক থাকায় কাঁচা মরিচ ও পেঁয়াজের দর স্থিতিশীল রয়েছে।',
-      details_en: 'Department of Agricultural Marketing daily essential commodity retail benchmark prices across metropolitan and upazila wholesale hubs.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Dhanmondi',
-        address_bn: 'কারওয়ান বাজার পাইকারি আড়ত ও মিরপুর কাঁচাবাজার',
-        address_en: 'Karwan Bazar Wholesale Hub & Mirpur Kitchen Markets'
-      },
-      contact_phone: '+880 2-8181000',
-      timing_bn: 'সকাল ৬:০০ হতে রাত ১০:০০',
-      timing_en: '6:00 AM to 10:00 PM Daily',
-      is_verified: true,
-      extra_data: {
-        items: [
-          { name_bn: 'মিনিকেট চাল (কেজি)', name_en: 'Miniket Rice (kg)', price: '৬৮ - ৭২ ৳', trend: 'stable' },
-          { name_bn: 'নাজিরশাইল চাল (কেজি)', name_en: 'Nazirshail Rice (kg)', price: '৭৫ - ৮০ ৳', trend: 'up' },
-          { name_bn: 'সয়াবিন তেল (১ লিটার বোতল)', name_en: 'Soybean Oil (1L)', price: '১৭৫ ৳', trend: 'down' },
-          { name_bn: 'দেশি পেঁয়াজ (কেজি)', name_en: 'Local Onion (kg)', price: '১১০ - ১২০ ৳', trend: 'down' },
-          { name_bn: 'আলু (ডায়মন্ড, কেজি)', name_en: 'Potato (kg)', price: '৫৫ - ৬০ ৳', trend: 'stable' },
-          { name_bn: 'ব্রয়লার মুরগি (কেজি)', name_en: 'Broiler Chicken (kg)', price: '১৮০ - ১৯০ ৳', trend: 'stable' },
-          { name_bn: 'ফার্মের ডিম (হালি)', name_en: 'Farm Eggs (4 pcs)', price: '৫২ - ৫৫ ৳', trend: 'up' },
-          { name_bn: 'কাঁচা মরিচ (কেজি)', name_en: 'Green Chili (kg)', price: '১৬০ - ১৮০ ৳', trend: 'down' }
-        ]
-      },
-      last_updated: '2026-09-08T05:30:00Z',
-      views: 3410,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-4',
-      slug: 'dhaka-metropolitan-emergency-hotlines',
-      category: 'emergency',
-      title_bn: 'জরুরি সেবা ও হটলাইন নম্বর (পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স, বিদ্যুৎ)',
-      title_en: 'Emergency Public Service Hotlines (Police, Fire, Ambulance, Utilities)',
-      details_bn: 'যেকোনো বিপদে বা দুর্যোগে তাৎক্ষণিক সহায়তা পেতে সংশ্লিষ্ট সরকারি ও জরুরি সেবা সংস্থাগুলোর ২৪ ঘণ্টা খোলা থাকা দায়িত্বপ্রাপ্ত কন্ট্রোল রুম নম্বরসমূহ।',
-      details_en: '24/7 verified emergency numbers for rapid response during accidents, civil defense, fires, and utility blackouts.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'All',
-        address_bn: 'ঢাকা ও আশেপাশের জেলাসমূহ',
-        address_en: 'Dhaka Metropolitan & Suburbs'
-      },
-      contact_phone: '999',
-      is_verified: true,
-      extra_data: {
-        contacts: [
-          { label_bn: 'জাতীয় জরুরি সেবা (পুলিশ, ফায়ার, এ্যাম্বুলেন্স)', label_en: 'National Emergency Toll-free', number: '999' },
-          { label_bn: 'নারী ও শিশু নির্যাতন প্রতিরোধ সেল', label_en: 'Violence Against Women Helpline', number: '109' },
-          { label_bn: 'দুদক অভিযোগ হটলাইন', label_en: 'Anti-Corruption Commission Helpline', number: '106' },
-          { label_bn: 'ফায়ার সার্ভিস সেন্ট্রাল কন্ট্রোল রুম', label_en: 'Fire Service Central Command', number: '+880 2-223355555' },
-          { label_bn: 'ঢাকা মেডিকেল কলেজ হাসপাতাল এ্যাম্বুলেন্স', label_en: 'DMCH Emergency Ambulance', number: '+880 2-55165088' },
-          { label_bn: 'ডিপিডিসি বিদ্যুৎ অভিযোগ (২৪ ঘণ্টা)', label_en: 'DPDC Power Helpline', number: '16116' },
-          { label_bn: 'ওয়াসা সুপেয় পানি অভিযোগ', label_en: 'WASA Water Hotline', number: '16162' }
-        ]
-      },
-      last_updated: '2026-09-08T00:00:00Z',
-      views: 4210,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-5',
-      slug: 'savar-voluntary-blood-donors-registry',
-      category: 'blood',
-      title_bn: 'সাভার ও ধামরাই স্বেচ্ছাসেবী রক্তদাতা নেটওয়ার্ক তালিকা',
-      title_en: 'Savar & Dhamrai Voluntary Blood Donor Community Directory',
-      details_bn: 'জরুরি রক্তের প্রয়োজনে রক্তের গ্রুপ অনুযায়ী স্থানীয় ভলান্টিয়ারদের সাথে সরাসরি যোগাযোগ করুন। রক্ত দেওয়ার নুন্যতম ব্যবধান ৩ মাস। রোগমুক্ত ও সুস্থ স্বেচ্ছাসেবীদের যাচাইকৃত তালিকা।',
-      details_en: 'Verified community voluntary blood donor network sorted by ABO blood groups for emergency surgeries and transfusions.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Savar',
-        address_bn: 'সাভার পৌরসভা ও আশুলিয়া এলাকা',
-        address_en: 'Savar Municipality & Ashulia Zone'
-      },
-      contact_phone: '+880 1711-234567',
-      timing_bn: 'জরুরি প্রয়োজনে ২৪ ঘণ্টা খোলা',
-      timing_en: '24/7 On Emergency Call',
-      is_verified: true,
-      extra_data: {
-        donors: [
-          { name: 'আরিফুল ইসলাম', group: 'O+', phone: '01712-345678', location: 'সাভার বাজার', last_donation: '2026-05-10' },
-          { name: 'শামীমা আক্তার', group: 'A+', phone: '01819-876543', location: 'ধামরাই সদর', last_donation: '2026-04-12' },
-          { name: 'রাকিবুল হাসান', group: 'B+', phone: '01911-554433', location: 'আশুলিয়া', last_donation: '2026-06-01' },
-          { name: 'তানজিদ আহমেদ', group: 'AB+', phone: '01612-998877', location: 'মিরপুর ১২', last_donation: '2026-03-20' },
-          { name: 'নাজমুল হুদা', group: 'O-', phone: '01552-112233', location: 'সাভার রেডিও কলোনি', last_donation: '2026-05-28' },
-          { name: 'ফারজানা ইয়াসমিন', group: 'B-', phone: '01733-445566', location: 'আমিনবাজার', last_donation: '2026-04-30' }
-        ]
-      },
-      last_updated: '2026-09-07T18:00:00Z',
-      views: 2950,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-6',
-      slug: 'dhaka-interdistrict-bus-train-launch-schedule',
-      category: 'transport',
-      title_bn: 'ঢাকা হতে সিলেট, চট্টগ্রাম ও উত্তরবঙ্গগামী ট্রেন ও বাসের সময়সূচি',
-      title_en: 'Dhaka Inter-District Express Train & Coach Departure Timetable',
-      details_bn: 'কমলাপুর রেলওয়ে স্টেশন এবং গাবতলী ও সায়েদাবাদ আন্তঃজেলা বাস টার্মিনাল হতে নিয়মিত ছেড়ে যাওয়া পরিবহন সমূহের সর্বশেষ ভেরিফায়েড সময়সূচি ও টিকিট কাউন্টার তথ্য।',
-      details_en: 'Current schedule for intercity express trains and coaches embarking from Kamalapur, Gabtoli, and Sayedabad transit hubs.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'All',
-        address_bn: 'কমলাপুর রেলওয়ে স্টেশন ও গাবতলী টার্মিনাল',
-        address_en: 'Kamalapur Railway Station & Gabtoli Bus Terminal'
-      },
-      contact_phone: '+880 2-9358634',
-      is_verified: true,
-      extra_data: {
-        routes: [
-          { service: 'পারাবত এক্সপ্রেস (ট্রেন)', from: 'ঢাকা (কমলাপুর)', to: 'সিলেট', time: 'সকাল ০৬:২০', type: 'আন্তঃনগর ট্রেন' },
-          { service: 'সুবর্ণ এক্সপ্রেস (ট্রেন)', from: 'ঢাকা (কমলাপুর)', to: 'চট্টগ্রাম', time: 'বিকাল ০৪:৩০', type: 'বিরতিহীন ট্রেন' },
-          { service: 'একতা এক্সপ্রেস (ট্রেন)', from: 'ঢাকা (কমলাপুর)', to: 'পঞ্চগড়/দিনাজপুর', time: 'সকাল ১০:১৫', type: 'আন্তঃনগর ট্রেন' },
-          { service: 'হানিফ এন্টারপ্রাইজ (এসি বাস)', from: 'গাবতলী', to: 'রাজশাহী/বগুড়া', time: 'প্রতি ৩০ মিনিট পর পর', type: 'হাইডেক এসি বাস' },
-          { service: 'গ্রীন লাইন (স্ক্যানিয়া এসি)', from: 'সায়েদাবাদ', to: 'কক্সবাজার', time: 'রাত ১০:০০ ও ১১:০০', type: 'প্রিমিয়াম এসি বাস' },
-          { service: 'এমভি কর্ণফুলী লঞ্চ', from: 'সদরঘাট', to: 'বরিশাল', time: 'রাত ০৯:০০', type: 'ডাবল ডেকার যাত্রীবাহী লঞ্চ' }
-        ]
-      },
-      last_updated: '2026-09-08T04:00:00Z',
-      views: 1980,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-7',
-      slug: 'gazipur-palli-bidyut-samiti-recruitment-2026',
-      category: 'job',
-      title_bn: 'গাজীপুর পল্লী বিদ্যুৎ সমিতি-১: লাইন টেকনিশিয়ান ও ডাটা এন্ট্রি অপারেটর নিয়োগ',
-      title_en: 'Gazipur Palli Bidyut Samiti-1: Line Technician & Data Operator Vacancy',
-      details_bn: 'গাজীপুর পল্লী বিদ্যুৎ সমিতি-১ এর অধীনে স্থায়ী শূন্যপদে জনবল নিয়োগের নিমিত্তে প্রকৃত বাংলাদেশি নাগরিকদের নিকট হতে অনলাইনে আবেদন আহ্বান করা হচ্ছে। পদসংখ্যা: ২৫ জন। শিক্ষাগত যোগ্যতা: এসএসসি/এইচএসসি পাস। আবেদনের শেষ তারিখ: ৩০ সেপ্টেম্বর ২০২৬।',
-      details_en: 'Official recruitment circular for Gazipur PBS-1 for permanent technical positions. Total vacancies: 25. Minimum criteria: SSC/HSC. Deadline: Sep 30, 2026.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Gazipur',
-        upazila: 'Kaliakair',
-        address_bn: 'পল্লী বিদ্যুৎ সমিতি-১ সদর দপ্তর, কালিয়াকৈর, গাজীপুর',
-        address_en: 'Palli Bidyut Samiti-1 HQ, Kaliakair, Gazipur'
-      },
-      contact_phone: '+880 2-9205566',
-      contact_email: 'recruitment@pbs1gazipur.gov.bd',
-      map_url: 'https://maps.google.com/?q=Kaliakair+Gazipur',
-      timing_bn: 'আবেদনের শেষ সময়: বিকাল ৫:০০ টা',
-      timing_en: 'Application Closes at 5:00 PM',
-      is_verified: true,
-      extra_data: {
-        vacancies: 25,
-        deadline: '2026-09-30',
-        fee: '২০০ টাকা (টেলিটক সার্ভিস)',
-        circular_pdf: 'https://pbs1.gazipur.gov.bd/circular-2026.pdf'
-      },
-      last_updated: '2026-09-08T02:00:00Z',
-      views: 5210,
-      status: 'published',
-      is_sample: true
-    },
-    {
-      id: 'info-8',
-      slug: 'lost-bag-with-educational-documents-mirpur',
-      category: 'lost_found',
-      title_bn: 'জরুরি হারানো বিজ্ঞপ্তি: মিরপুর ১০ নম্বরে প্রয়োজনীয় সনদসহ কালো রঙের ফাইল ব্যাগ নিখোঁজ',
-      title_en: 'Lost & Found Notice: Black Document Bag with Certificates Missing in Mirpur 10',
-      details_bn: 'গতকাল দুপুর ২টায় মিরপুর ১০ নম্বর গোলচত্বর থেকে রোকেয়া সরণি যাওয়ার পথে সিএনজিতে একটি কালো লেদার ফাইল ভুলে রেখে যাওয়া হয়েছে। ফাইলে এস.এস.সি, এইচ.এস.সি সনদপত্র ও জাতীয় পরিচয়পত্র রয়েছে। কোনো সহৃদয়বান ব্যক্তি পেয়ে থাকলে অবিলম্বে নিচের নম্বরে যোগাযোগের অনুরোধ রইল। সন্ধানদাতাকে যথাযথ পুরস্কার প্রদান করা হবে। (মিরপুর মডেল থানা জিডি নং: ৪১২/২৬)।',
-      details_en: 'A black leather portfolio carrying original SSC, HSC educational certificates and NID was accidentally left inside a CNG auto-rickshaw departing Mirpur 10. General Diary filed at Mirpur Model Thana (GD 412/26). Reward offered for return.',
-      location: {
-        country: 'Bangladesh',
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Mirpur',
-        ward: 'ওয়ার্ড ১০',
-        address_bn: 'মিরপুর ১০ গোলচত্বর ট্রাফিক বক্স সংলগ্ন',
-        address_en: 'Mirpur 10 Circle Traffic Box Area'
-      },
-      contact_phone: '+880 1912-998811',
-      contact_email: 'finder@elakalens.local',
-      timing_bn: 'যেকোনো সময় কল করা যাবে',
-      timing_en: 'Available 24/7',
-      is_verified: true,
-      extra_data: {
-        status: 'হারানো (Lost)',
-        reward: 'উপযুক্ত আর্থিক পুরস্কার ও কৃতজ্ঞতা'
-      },
-      last_updated: '2026-09-07T19:00:00Z',
-      views: 1140,
-      status: 'published',
-      is_sample: true
-    }
-  ],
-  businesses: [
-    {
-      id: 'biz-1',
-      name_bn: 'সাভার ডিজিটাল কম্পিউটার অ্যান্ড আইটি ট্রেনিং ইনস্টিটিউট',
-      name_en: 'Savar Digital IT Training Institute',
-      category_bn: 'আইটি ও ফ্রিল্যান্সিং প্রশিক্ষণ',
-      category_en: 'IT & Freelancing Training',
-      phone: '+880 1712-445566',
-      address_bn: 'সিটি প্লাজা (৩য় তলা), সাভার বাজার বাসস্ট্যান্ড, সাভার, ঢাকা',
-      address_en: 'City Plaza (3rd Floor), Savar Bus Stand, Dhaka',
-      location: {
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Savar'
-      },
-      map_url: 'https://maps.google.com/?q=Savar+Bus+Stand',
-      image_url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80',
-      description_bn: 'বাংলাদেশ কারিগরি শিক্ষা বোর্ড অনুমোদিত কম্পিউটার অফিস অ্যাপ্লিকেশন, গ্রাফিক্স ডিজাইন ও ওয়েব ডেভেলপমেন্ট কোর্স। অভিজ্ঞ প্রশিক্ষক ও আধুনিক ল্যাব সুবিধা।',
-      description_en: 'BTEB certified training center offering Professional Graphic Design, Web Development, and Office Applications.',
-      package_type: 'sponsored',
-      expiry_date: '2026-12-31',
-      payment_status: 'paid',
-      is_homepage_featured: true
-    },
-    {
-      id: 'biz-2',
-      name_bn: 'মদিনা ফার্মেসি ও সার্জিক্যাল স্টোর',
-      name_en: 'Madina Pharmacy & Surgical Store',
-      category_bn: 'ওষুধ ও স্বাস্থ্যসেবা',
-      category_en: 'Pharmacy & Healthcare',
-      phone: '+880 1819-998877',
-      address_bn: 'হাউস নং ৪৫, রোড নং ৩, ধানমন্ডি, ঢাকা',
-      address_en: 'House 45, Road 3, Dhanmondi, Dhaka',
-      location: {
-        division: 'Dhaka',
-        district: 'Dhaka',
-        upazila: 'Dhanmondi'
-      },
-      map_url: 'https://maps.google.com/?q=Dhanmondi+Road+3',
-      image_url: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=800&q=80',
-      description_bn: 'সকল প্রকার দেশি ও বিদেশি জীবনরক্ষাকারী জেনুইন ওষুধ, ইনসুলিন ও সার্জিক্যাল পণ্যের নির্ভরযোগ্য প্রতিষ্ঠান। জরুরি হোম ডেলিভারি সেবা রয়েছে।',
-      description_en: 'Verified authentic prescription medicines, cold-chain insulin, and orthopedic supports with round-the-clock delivery.',
-      package_type: 'featured',
-      expiry_date: '2026-11-30',
-      payment_status: 'paid',
-      is_homepage_featured: true
-    },
-    {
-      id: 'biz-3',
-      name_bn: 'গ্রিনল্যান্ড এগ্রো অ্যান্ড পোল্ট্রি ফিড সেন্টার',
-      name_en: 'Greenland Agro & Poultry Feed Center',
-      category_bn: 'কৃষি ও পোল্ট্রি সামগ্রী',
-      category_en: 'Agriculture & Poultry Supplies',
-      phone: '+880 1718-223344',
-      address_bn: 'মাওনা চৌরাস্তা বাজার, শ্রীপুর, গাজীপুর',
-      address_en: 'Maona Chowrasta, Sreepur, Gazipur',
-      location: {
-        division: 'Dhaka',
-        district: 'Gazipur',
-        upazila: 'Sreepur'
-      },
-      map_url: 'https://maps.google.com/?q=Maona+Sreepur',
-      image_url: 'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=800&q=80',
-      description_bn: 'উন্নত জাতের বীজ, জৈব সার, পোল্ট্রি ও ডেইরি ফিড এবং খামার ব্যবস্থাপনায় বিশেষজ্ঞ পরামর্শদাতা।',
-      description_en: 'Suppliers of premium agricultural seeds, organic fertilizers, livestock nutrition and expert consultation.',
-      package_type: 'free',
-      expiry_date: '2026-10-31',
-      payment_status: 'free',
-      is_homepage_featured: false
-    }
-  ],
+  local_info: [],
+  businesses: [],
   ads: {
     google_adsense: {
       enabled: false,
@@ -771,7 +431,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       code: '<!-- Adsterra Social Bar Script Placeholder -->'
     },
     banner_728: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -786,7 +446,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     featured_bottom: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -801,7 +461,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     sidebar_300: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'rectangle',
@@ -816,7 +476,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     sidebar_secondary: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'rectangle',
@@ -831,7 +491,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     portal_left_sidebar: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'vertical',
@@ -846,7 +506,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     portal_right_sidebar: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'vertical',
@@ -861,7 +521,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     news_grid_middle: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -876,7 +536,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     in_article: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -891,7 +551,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     article_bottom: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -906,7 +566,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     home_middle: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -921,7 +581,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     local_info_top: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -936,7 +596,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     footer_banner: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
@@ -951,7 +611,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       }
     },
     bottom_sticky: {
-      enabled: true,
+      enabled: false,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
