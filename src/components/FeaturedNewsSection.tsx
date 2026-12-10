@@ -28,7 +28,7 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-6 bg-sky-600 rounded-xs"></span>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
             {t('sections.featured_news', lang)}
           </h2>
         </div>
@@ -76,7 +76,7 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
 
             <div className="p-5 flex-1 flex flex-col justify-between">
               <div>
-                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug mb-2.5">
+                <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug mb-2.5">
                   {getTitle(leadPost)}
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed line-clamp-3 mb-4">
@@ -134,7 +134,7 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
                     <MapPin className="w-3 h-3" />
                     <span>{formatBilingualLocation(post.location, lang)}</span>
                   </div>
-                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-2 leading-snug">
+                  <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-2 leading-snug">
                     {getTitle(post)}
                   </h4>
                 </div>

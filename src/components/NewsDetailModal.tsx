@@ -133,7 +133,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           )}
 
           {/* Headline */}
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight mb-4">
+          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight mb-4">
             {title}
           </h1>
 
@@ -324,7 +324,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
 
           {/* Comments Section */}
           <section className="pt-8 border-t border-[#eae2d3] dark:border-slate-800 mb-8">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-4">
+            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-4">
               <MessageSquare className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>{t('article.comments_title', lang)}</span>
               <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
@@ -420,7 +420,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                     <span className="text-[10px] font-semibold text-sky-700 dark:text-sky-400">
                       {translateCategory(rel.category, lang)}
                     </span>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-2 mt-1">
+                    <h4 className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-2 mt-1">
                       {lang === 'bn' ? rel.title_bn : (rel.title_en || rel.title_bn)}
                     </h4>
                   </div>

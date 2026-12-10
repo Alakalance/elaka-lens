@@ -31,7 +31,7 @@ export const LatestNewsGrid: React.FC<LatestNewsGridProps> = ({
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-6 bg-sky-600 rounded-xs"></span>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
             {title || t('sections.latest_news', lang)}
           </h2>
         </div>
@@ -82,7 +82,7 @@ export const LatestNewsGrid: React.FC<LatestNewsGridProps> = ({
 
                 {/* Text content */}
                 <div className="p-4 sm:p-5">
-                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug line-clamp-2 mb-2">
+                  <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug line-clamp-2 mb-2">
                     {getTitle(post)}
                   </h3>
                   <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm line-clamp-3 leading-relaxed">

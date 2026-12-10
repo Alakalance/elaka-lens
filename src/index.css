@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Nikosh Bangla';
+  src: url('/fonts/NikoshBangla.woff2') format('woff2'),
+       url('/fonts/NikoshBangla.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Latin -> Plus Jakarta Sans, Bengali -> Nikosh Bangla (falls back to Hind Siliguri) */
+  --font-sans: 'Plus Jakarta Sans', 'Nikosh Bangla', 'Hind Siliguri', system-ui, sans-serif;
+  /* Headings: Latin -> Fraunces (newspaper serif), Bengali -> Nikosh Bangla */
+  --font-display: 'Fraunces', 'Nikosh Bangla', 'Hind Siliguri', Georgia, serif;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @keyframes marquee {
