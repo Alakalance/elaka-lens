@@ -192,9 +192,10 @@ export default function App() {
       // Must be published
       if (post.status !== 'published') return false;
 
-      // Category filter
+      // Category filter (NFC-normalized: Bengali য় is spelled two ways,
+      // U+09DF or য + nukta, and both spellings must match the same filter)
       if (selectedCategory !== 'all') {
-        if (post.category !== selectedCategory) return false;
+        if ((post.category || '').normalize('NFC') !== selectedCategory.normalize('NFC')) return false;
       }
 
       // Area Filter
@@ -439,6 +440,54 @@ export default function App() {
           </>
         )}
 
+        {/* Main Grid + Sidebar Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 my-8 items-start">
+          {/* Main Column: Latest News Grid (8 cols) */}
+          <div className="lg:col-span-8">
+            <LatestNewsGrid
+              posts={filteredNews}
+              lang={lang}
+              ads={data.ads}
+              onPostClick={handleOpenNewsPost}
+              onOpenAdvertise={() => setActiveExtraPage('advertise')}
+              title={
+                selectedCategory !== 'all'
+                  ? `${selectedCategory} এর সংবাদ`
+                  : lang === 'bn'
+                  ? 'সাম্প্রতিক স্থানীয় ও জাতীয় সংবাদ'
+                  : 'Latest Regional & National News'
+              }
+            />
+          </div>
+
+          {/* Sidebar Column: Popular stories, 300x250 Banner, Facebook Box (4 cols) */}
+          <div className="lg:col-span-4">
+            <Sidebar
+              popularPosts={popularPosts}
+              lang={lang}
+              ads={data.ads}
+              onPostClick={handleOpenNewsPost}
+              onOpenPage={(page) => setActiveExtraPage(page)}
+            />
+          </div>
+        </div>
+
+
+        {/* Homepage Middle / Between-Sections Ad Banner Slot */}
+        {data.ads?.home_middle && data.ads.home_middle.enabled && (
+          <div className="my-8">
+            <AdBanner
+              slot={data.ads.home_middle}
+              googleConfig={data.ads.google_adsense}
+              placementName={lang === 'bn' ? 'হোমপেজ মিডল ব্যানার' : 'Homepage Middle Banner'}
+              size="billboard"
+              lang={lang}
+              onOpenAdvertise={() => setActiveExtraPage('advertise')}
+            />
+          </div>
+        )}
+
+
         {/* Local Information Center Sponsor Banner Slot */}
         {data.ads?.local_info_top && data.ads.local_info_top.enabled && (
           <div className="my-5">
@@ -476,52 +525,6 @@ export default function App() {
               googleConfig={data.ads.google_adsense}
               placementName={lang === 'bn' ? 'নেটিভ অ্যাড ব্যানার' : 'Native Banner'}
               size="fluid"
-              lang={lang}
-              onOpenAdvertise={() => setActiveExtraPage('advertise')}
-            />
-          </div>
-        )}
-
-        {/* Main Grid + Sidebar Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 my-8 items-start">
-          {/* Main Column: Latest News Grid (8 cols) */}
-          <div className="lg:col-span-8">
-            <LatestNewsGrid
-              posts={filteredNews}
-              lang={lang}
-              ads={data.ads}
-              onPostClick={handleOpenNewsPost}
-              onOpenAdvertise={() => setActiveExtraPage('advertise')}
-              title={
-                selectedCategory !== 'all'
-                  ? `${selectedCategory} এর সংবাদ`
-                  : lang === 'bn'
-                  ? 'সাম্প্রতিক স্থানীয় ও জাতীয় সংবাদ'
-                  : 'Latest Regional & National News'
-              }
-            />
-          </div>
-
-          {/* Sidebar Column: Popular stories, 300x250 Banner, Facebook Box (4 cols) */}
-          <div className="lg:col-span-4">
-            <Sidebar
-              popularPosts={popularPosts}
-              lang={lang}
-              ads={data.ads}
-              onPostClick={handleOpenNewsPost}
-              onOpenPage={(page) => setActiveExtraPage(page)}
-            />
-          </div>
-        </div>
-
-        {/* Homepage Middle / Between-Sections Ad Banner Slot */}
-        {data.ads?.home_middle && data.ads.home_middle.enabled && (
-          <div className="my-8">
-            <AdBanner
-              slot={data.ads.home_middle}
-              googleConfig={data.ads.google_adsense}
-              placementName={lang === 'bn' ? 'হোমপেজ মিডল ব্যানার' : 'Homepage Middle Banner'}
-              size="billboard"
               lang={lang}
               onOpenAdvertise={() => setActiveExtraPage('advertise')}
             />

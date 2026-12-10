@@ -33,6 +33,7 @@ export const TRANSLATIONS = {
     local_news: { bn: 'স্থানীয় সংবাদ', en: 'Local News' },
     national: { bn: 'জাতীয়', en: 'National' },
     international: { bn: 'আন্তর্জাতিক', en: 'International' },
+    economy: { bn: 'অর্থনীতি', en: 'Economy' },
     govt_notice: { bn: 'সরকারি নোটিশ', en: 'Govt Notice' },
     education: { bn: 'শিক্ষা', en: 'Education' },
     jobs: { bn: 'চাকরি', en: 'Jobs' },
@@ -136,6 +137,7 @@ export const CATEGORY_MAP: Record<string, { bn: string; en: string }> = {
   'স্থানীয় সংবাদ': { bn: 'স্থানীয় সংবাদ', en: 'Local News' },
   'জাতীয়': { bn: 'জাতীয়', en: 'National' },
   'আন্তর্জাতিক': { bn: 'আন্তর্জাতিক', en: 'International' },
+  'অর্থনীতি': { bn: 'অর্থনীতি', en: 'Economy' },
   'সরকারি নোটিশ': { bn: 'সরকারি নোটিশ', en: 'Govt Notice' },
   'শিক্ষা': { bn: 'শিক্ষা', en: 'Education' },
   'চাকরি': { bn: 'চাকরি', en: 'Jobs' },
@@ -159,6 +161,7 @@ export const CATEGORY_MAP: Record<string, { bn: string; en: string }> = {
   'Local News': { bn: 'স্থানীয় সংবাদ', en: 'Local News' },
   'National': { bn: 'জাতীয়', en: 'National' },
   'International': { bn: 'আন্তর্জাতিক', en: 'International' },
+  'Economy': { bn: 'অর্থনীতি', en: 'Economy' },
   'Govt Notice': { bn: 'সরকারি নোটিশ', en: 'Govt Notice' },
   'Education': { bn: 'শিক্ষা', en: 'Education' },
   'Jobs': { bn: 'চাকরি', en: 'Jobs' },
@@ -182,8 +185,12 @@ export const CATEGORY_MAP: Record<string, { bn: string; en: string }> = {
 
 export function translateCategory(cat: string, lang: Language): string {
   if (!cat) return '';
-  if (CATEGORY_MAP[cat]) {
-    return CATEGORY_MAP[cat][lang] || (lang === 'bn' ? CATEGORY_MAP[cat].bn : CATEGORY_MAP[cat].en);
+  const normalized = cat.normalize('NFC');
+  const entry =
+    CATEGORY_MAP[cat] ||
+    Object.entries(CATEGORY_MAP).find(([key]) => key.normalize('NFC') === normalized)?.[1];
+  if (entry) {
+    return entry[lang] || (lang === 'bn' ? entry.bn : entry.en);
   }
   return cat;
 }

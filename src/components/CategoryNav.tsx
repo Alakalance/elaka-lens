@@ -15,6 +15,7 @@ export const CATEGORIES_LIST = [
   { id: 'রাজনীতি', key: 'categories.politics' },
   { id: 'স্থানীয় সংবাদ', key: 'categories.local_news' },
   { id: 'আন্তর্জাতিক', key: 'categories.international' },
+  { id: 'অর্থনীতি', key: 'categories.economy' },
   { id: 'প্রযুক্তি', key: 'categories.tech' },
   { id: 'বিনোদন', key: 'categories.entertainment' },
   { id: 'খেলাধুলা', key: 'categories.sports' },
