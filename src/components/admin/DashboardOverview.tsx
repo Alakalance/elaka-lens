@@ -22,6 +22,13 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
   Download,
   Edit2,
   Eye,
@@ -34,9 +41,11 @@ import {
   Megaphone,
   MessageSquare,
   Monitor,
+  Newspaper,
   Plus,
   Smartphone,
   Store,
+  Sun,
   Timer,
   TrendingUp,
   Users
@@ -126,6 +135,39 @@ function computeCountdownParts(targetMs: number, nowMs: number, isBn: boolean) {
     minutesFormatted: pad(minutes),
     secondsFormatted: pad(seconds)
   };
+}
+
+const WEEKDAYS_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const MONTHS_BN = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+];
+
+type WeatherIconKind = 'sun' | 'cloudSun' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
+
+function weatherInfo(code: number, isBn: boolean): { label: string; icon: WeatherIconKind } {
+  if (code === 0) return { label: isBn ? 'পরিষ্কার আকাশ' : 'Clear sky', icon: 'sun' };
+  if (code === 1) return { label: isBn ? 'প্রধানত পরিষ্কার' : 'Mostly clear', icon: 'cloudSun' };
+  if (code === 2) return { label: isBn ? 'আংশিক মেঘলা' : 'Partly cloudy', icon: 'cloudSun' };
+  if (code === 3) return { label: isBn ? 'মেঘলা' : 'Overcast', icon: 'cloud' };
+  if (code === 45 || code === 48) return { label: isBn ? 'কুয়াশা' : 'Fog', icon: 'fog' };
+  if (code >= 51 && code <= 57) return { label: isBn ? 'গুঁড়ি গুঁড়ি বৃষ্টি' : 'Drizzle', icon: 'drizzle' };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82))
+    return { label: isBn ? 'বৃষ্টি' : 'Rain', icon: 'rain' };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86)
+    return { label: isBn ? 'তুষারপাত' : 'Snow', icon: 'snow' };
+  if (code >= 95) return { label: isBn ? 'বজ্রঝড়' : 'Thunderstorm', icon: 'storm' };
+  return { label: isBn ? 'আবহাওয়া' : 'Weather', icon: 'cloud' };
+}
+
+function relativeAgo(targetMs: number, nowMs: number, isBn: boolean, fmt: (v: number | string) => string): string {
+  const mins = Math.floor(Math.max(0, nowMs - targetMs) / 60000);
+  if (mins < 1) return isBn ? 'এইমাত্র' : 'Just now';
+  if (mins < 60) return isBn ? `${fmt(mins)} মিনিট আগে` : `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return isBn ? `${fmt(hrs)} ঘণ্টা আগে` : `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return isBn ? `${fmt(days)} দিন আগে` : `${days}d ago`;
 }
 
 /** Compact SVG Mini Sparkline built strictly from real numeric series */
@@ -219,6 +261,25 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     return () => clearInterval(id);
   }, []);
 
+  // Dhaka weather (Open-Meteo, no key needed) for the clock card
+  const [weather, setWeather] = useState<{ temp: number; code: number } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=23.81&longitude=90.41&current=temperature_2m,weather_code&timezone=Asia%2FDhaka'
+    )
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.current) {
+          setWeather({ temp: Math.round(j.current.temperature_2m), code: j.current.weather_code });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Customizable editorial deadline countdown
   const [deadline, setDeadline] = useState<CustomDeadlineConfig>(() => {
     try {
@@ -255,16 +316,51 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     setIsEditingDeadline(false);
   };
 
-  // Next hourly news bulletin countdown
-  const nextHourlyTargetMs = useMemo(() => {
-    const d = new Date(nowMs);
-    d.setMinutes(0, 0, 0);
-    d.setHours(d.getHours() + 1);
-    return d.getTime();
-  }, [Math.floor(nowMs / 60000)]);
-
-  const hourlyCountdown = computeCountdownParts(nextHourlyTargetMs, nowMs, isBn);
-  const customDeadlineMs = new Date(deadline.targetIso).getTime() || nextHourlyTargetMs;
+  // Live clock + date + last published (replaces the old hourly-bulletin countdown)
+  const now = new Date(nowMs);
+  const pad2 = (n: number) => fmt(String(n).padStart(2, '0'));
+  const time24 = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+  const hour12 = now.getHours() % 12 || 12;
+  const time12 = `${pad2(hour12)}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} ${
+    now.getHours() < 12 ? 'AM' : 'PM'
+  }`;
+  const dateLine = isBn
+    ? `${WEEKDAYS_BN[now.getDay()]}, ${fmt(now.getDate())} ${MONTHS_BN[now.getMonth()]} ${fmt(
+        now.getFullYear()
+      )}`
+    : now.toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+  const secondAngle = now.getSeconds() * 6;
+  const minuteAngle = now.getMinutes() * 6 + now.getSeconds() * 0.1;
+  const hourAngle = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
+  const lastPublished = useMemo(() => {
+    return (
+      [...publishedPosts].sort(
+        (a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
+      )[0] || null
+    );
+  }, [publishedPosts]);
+  const lastPublishedAgo = lastPublished
+    ? relativeAgo(new Date(lastPublished.published_at).getTime(), nowMs, isBn, fmt)
+    : null;
+  const wInfo = weather ? weatherInfo(weather.code, isBn) : null;
+  const WIcon = wInfo
+    ? {
+        sun: Sun,
+        cloudSun: CloudSun,
+        cloud: Cloud,
+        fog: CloudFog,
+        drizzle: CloudDrizzle,
+        rain: CloudRain,
+        snow: CloudSnow,
+        storm: CloudLightning
+      }[wInfo.icon]
+    : null;
+  const customDeadlineMs = new Date(deadline.targetIso).getTime() || nowMs + 3600000;
   const editorialCountdown = computeCountdownParts(customDeadlineMs, nowMs, isBn);
 
   // Upcoming business / sponsor expiry countdown
@@ -1016,27 +1112,89 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         )}
       </div>
 
-      {/* 2. Live Countdowns Strip (Pulsing Live Telemetry Dots + Glass Status Badges) */}
+      {/* 2. Live Clock + Countdowns Strip (Pulsing Live Telemetry Dots + Glass Status Badges) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Countdown 1: Hourly Bulletin Cycle */}
-        <div className="relative overflow-hidden bg-slate-900/60 backdrop-blur-xl border border-white/[0.08] hover:border-sky-400/30 rounded-2xl p-4 flex items-center justify-between gap-4 transition-all duration-200">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 text-xs text-sky-300 font-semibold">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
-              </span>
-              <Clock className="w-3.5 h-3.5 shrink-0 text-sky-400" />
-              <span className="truncate">
-                {isBn ? 'পরবর্তী ঘণ্টাভিত্তিক নিউজ বুলেটিন' : 'Next Hourly News Bulletin'}
-              </span>
+        {/* Clock card: live analog + digital clock (24h & 12h), date, Dhaka weather, last published */}
+        <div className="relative overflow-hidden bg-slate-900/60 backdrop-blur-xl border border-white/[0.08] hover:border-sky-400/30 rounded-2xl p-4 transition-all duration-200">
+          <div className="flex items-center gap-3">
+            {/* Analog clock */}
+            <div className="relative shrink-0 rounded-full shadow-[0_0_24px_rgba(56,189,248,0.25)]">
+              <svg width="72" height="72" viewBox="0 0 72 72" className="block">
+                <circle cx="36" cy="36" r="34" fill="#0f172a" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+                {Array.from({ length: 12 }).map((_, i) => {
+                  const a = (i * 30 * Math.PI) / 180;
+                  const major = i % 3 === 0;
+                  const r1 = major ? 29 : 31;
+                  return (
+                    <line
+                      key={i}
+                      x1={36 + r1 * Math.sin(a)}
+                      y1={36 - r1 * Math.cos(a)}
+                      x2={36 + 33 * Math.sin(a)}
+                      y2={36 - 33 * Math.cos(a)}
+                      stroke="rgba(255,255,255,0.55)"
+                      strokeWidth={major ? 1.6 : 1}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+                <line
+                  x1="36" y1="36" x2="36" y2="21"
+                  stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round"
+                  transform={`rotate(${hourAngle} 36 36)`}
+                />
+                <line
+                  x1="36" y1="36" x2="36" y2="14"
+                  stroke="#7dd3fc" strokeWidth="2" strokeLinecap="round"
+                  transform={`rotate(${minuteAngle} 36 36)`}
+                />
+                <line
+                  x1="36" y1="40" x2="36" y2="11"
+                  stroke="#f87171" strokeWidth="1" strokeLinecap="round"
+                  transform={`rotate(${secondAngle} 36 36)`}
+                />
+                <circle cx="36" cy="36" r="2.4" fill="#ffffff" />
+              </svg>
             </div>
-            <div className="text-[11px] text-slate-400 truncate pl-4">
-              {isBn ? 'প্রতি ঘণ্টায় পোর্টালের তাজা খবর সিঙ্ক চক্র' : 'Hourly live portal headline sync cycle'}
+            {/* Digital time + date */}
+            <div className="min-w-0 flex-1">
+              <div className="font-mono text-[22px] leading-none font-bold text-white tabular-nums tracking-tight">
+                {time24}
+              </div>
+              <div className="text-xs text-sky-300 font-semibold mt-1.5 tabular-nums">{time12}</div>
+              <div className="text-[11px] text-slate-400 mt-1 truncate">{dateLine}</div>
+            </div>
+            {/* Dhaka weather */}
+            <div className="shrink-0 text-right">
+              {weather && WIcon ? (
+                <>
+                  <div className="flex items-center justify-end gap-1.5 text-amber-300">
+                    <WIcon className="w-5 h-5" />
+                    <span className="font-mono text-lg font-bold tabular-nums">{fmt(weather.temp)}°</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">
+                    {isBn ? 'ঢাকা' : 'Dhaka'} · {wInfo?.label}
+                  </div>
+                </>
+              ) : (
+                <div className="text-[11px] text-slate-500">
+                  {isBn ? 'আবহাওয়া আসছে…' : 'Loading weather…'}
+                </div>
+              )}
             </div>
           </div>
-          <div className="font-mono text-xl font-bold text-white tabular-nums tracking-tight shrink-0 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/[0.06]">
-            {hourlyCountdown.minutesFormatted}:{hourlyCountdown.secondsFormatted}
+          {/* Last published */}
+          <div className="mt-3 pt-3 border-t border-white/[0.06] flex items-center gap-2 text-[11px] text-slate-400 min-w-0">
+            <Newspaper className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+            {lastPublished ? (
+              <span className="truncate">
+                {isBn ? 'শেষ সংবাদ' : 'Last published'}:{' '}
+                {isBn ? lastPublished.title_bn : lastPublished.title_en || lastPublished.title_bn} ·{' '}
+                <span className="text-sky-300 font-semibold">{lastPublishedAgo}</span>
+              </span>
+            ) : (
+              <span>{isBn ? 'এখনো কোনো সংবাদ প্রকাশিত হয়নি' : 'No news published yet'}</span>
+            )}
           </div>
         </div>
 
