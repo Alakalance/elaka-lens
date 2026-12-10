@@ -66,24 +66,29 @@
   scrollbar-width: none;
 }
 
-/* Warm, human page background: large soft light washes spread down the
-   page (not just at the very top, where the solid header covers them)
-   + faint dot texture, so the page no longer feels flat. */
+/* Warm, human page background: ambient light washes fixed to the viewport
+   (background-attachment: fixed) so they stay visible while scrolling and
+   cannot hide behind the header or cards; faint dot texture scrolls with
+   the page. Previous scroll-attached washes were invisible because their
+   centres landed behind solid cards and the visible gaps sat at the faded
+   edges. */
 .site-bg {
   background-color: #faf7f1;
   background-image:
-    radial-gradient(ellipse 90rem 55rem at 20% 12%, rgba(251, 191, 36, 0.22), transparent 65%),
-    radial-gradient(ellipse 70rem 45rem at 85% 30%, rgba(125, 211, 252, 0.17), transparent 65%),
-    radial-gradient(ellipse 70rem 45rem at 10% 65%, rgba(253, 186, 116, 0.13), transparent 65%),
+    radial-gradient(ellipse 60rem 36rem at 18% 30%, rgba(251, 191, 36, 0.30), transparent 70%),
+    radial-gradient(ellipse 55rem 34rem at 85% 58%, rgba(125, 211, 252, 0.24), transparent 70%),
+    radial-gradient(ellipse 50rem 30rem at 12% 85%, rgba(253, 186, 116, 0.20), transparent 70%),
     radial-gradient(rgba(146, 110, 60, 0.08) 1px, transparent 1.4px);
   background-size: auto, auto, auto, 24px 24px;
+  background-attachment: fixed, fixed, fixed, scroll;
 }
 .dark .site-bg {
   background-color: #0a1128;
   background-image:
-    radial-gradient(ellipse 90rem 55rem at 20% 12%, rgba(56, 189, 248, 0.22), transparent 65%),
-    radial-gradient(ellipse 70rem 45rem at 85% 30%, rgba(99, 102, 241, 0.18), transparent 65%),
-    radial-gradient(ellipse 70rem 45rem at 10% 65%, rgba(251, 191, 36, 0.09), transparent 65%),
+    radial-gradient(ellipse 60rem 36rem at 18% 30%, rgba(56, 189, 248, 0.30), transparent 70%),
+    radial-gradient(ellipse 55rem 34rem at 85% 58%, rgba(99, 102, 241, 0.26), transparent 70%),
+    radial-gradient(ellipse 50rem 30rem at 12% 85%, rgba(251, 191, 36, 0.14), transparent 70%),
     radial-gradient(rgba(148, 163, 184, 0.10) 1px, transparent 1.4px);
   background-size: auto, auto, auto, 24px 24px;
+  background-attachment: fixed, fixed, fixed, scroll;
 }
