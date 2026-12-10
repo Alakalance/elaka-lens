@@ -133,7 +133,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           )}
 
           {/* Headline */}
-          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-slate-100 leading-tight mb-4">
+          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-red-800 dark:text-red-300 leading-tight mb-4">
             {title}
           </h1>
 
@@ -420,7 +420,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                     <span className="text-[10px] font-semibold text-sky-700 dark:text-sky-400">
                       {translateCategory(rel.category, lang)}
                     </span>
-                    <h4 className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-2 mt-1">
+                    <h4 className="font-display text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-red-700 dark:group-hover:text-red-400 transition line-clamp-2 mt-1">
                       {lang === 'bn' ? rel.title_bn : (rel.title_en || rel.title_bn)}
                     </h4>
                   </div>

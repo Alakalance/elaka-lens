@@ -11,9 +11,9 @@
 
 @theme {
   /* Latin -> Plus Jakarta Sans, Bengali -> Nikosh Bangla (falls back to Hind Siliguri) */
-  --font-sans: 'Plus Jakarta Sans', 'Nikosh Bangla', 'Hind Siliguri', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Serif Bengali', 'Nikosh Bangla', 'Hind Siliguri', system-ui, serif;
   /* Headings: Latin -> Fraunces (newspaper serif), Bengali -> Nikosh Bangla */
-  --font-display: 'Fraunces', 'Nikosh Bangla', 'Hind Siliguri', Georgia, serif;
+  --font-display: 'Fraunces', 'Noto Serif Bengali', 'Nikosh Bangla', Georgia, serif;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));

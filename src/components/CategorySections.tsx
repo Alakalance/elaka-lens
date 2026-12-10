@@ -74,7 +74,7 @@ export const CategorySections: React.FC<CategorySectionsProps> = ({
             <div className="flex items-center justify-between border-b-2 border-slate-900 dark:border-slate-100 pb-2 mb-5">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-6 bg-red-700 rounded-xs"></span>
-                <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
+                <h2 className="font-display text-xl sm:text-2xl font-black text-red-800 dark:text-red-300">
                   {translateCategory(category, lang)}
                 </h2>
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -115,7 +115,7 @@ export const CategorySections: React.FC<CategorySectionsProps> = ({
                   )}
                 </div>
                 <div className="p-4 sm:p-5">
-                  <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug mb-2">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-red-800 dark:text-red-300 group-hover:text-red-700 dark:group-hover:text-red-400 transition leading-snug mb-2">
                     {getTitle(lead)}
                   </h3>
                   <p className="text-slate-600 dark:text-slate-400 text-sm line-clamp-3 leading-relaxed">
@@ -163,7 +163,7 @@ export const CategorySections: React.FC<CategorySectionsProps> = ({
                       />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug line-clamp-2">
+                      <h3 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-red-700 dark:group-hover:text-red-400 transition leading-snug line-clamp-2">
                         {getTitle(post)}
                       </h3>
                       <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm line-clamp-2 leading-relaxed mt-1">
