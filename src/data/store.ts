@@ -194,7 +194,6 @@ function postToRow(post: NewsPost): DbRow {
     is_sponsored: post.is_sponsored,
     is_sample: post.is_sample,
     source_name: post.source_name,
-    source_url: post.source_url ?? null,
     views: post.views,
     shares: post.shares ?? 0,
     reading_time_min: post.reading_time_min,
