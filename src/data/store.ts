@@ -425,10 +425,11 @@ export async function loadSiteDataFromSupabase(): Promise<SiteDataState | null> 
       return null;
     }
 
+    // Live news come ONLY from Supabase. The built-in demo posts are used
+    // only when Supabase has no news at all (fresh install) — never merged
+    // in, otherwise the demo news keep showing on the live site forever.
     const remotePosts = (postsRes.data ?? []).map(rowToPost);
-    const existingIds = new Set(remotePosts.map((p) => p.id));
-    const missingInitialPosts = INITIAL_SITE_DATA.posts.filter((p) => !existingIds.has(p.id));
-    const posts = [...missingInitialPosts, ...remotePosts];
+    const posts = remotePosts.length > 0 ? remotePosts : INITIAL_SITE_DATA.posts;
 
     const settingsRow = settingsRes.data as DbRow | null;
     return {
