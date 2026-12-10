@@ -100,9 +100,9 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
 
   return (
     <div id="news-detail-view-container" className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex justify-center p-2 sm:p-4 md:p-6">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-slate-200 dark:border-slate-800 transition-colors">
+      <div className="relative w-full max-w-4xl bg-[#fffdf8] dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-[#eae2d3] dark:border-slate-800 transition-colors">
         {/* Sticky Header Bar with Close and Category */}
-        <div className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-3.5 border-b border-[#eae2d3] dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="bg-sky-600 text-white text-xs font-bold px-2.5 py-1 rounded">
               {translateCategory(post.category, lang)}
@@ -116,7 +116,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           <button
             id="close-news-detail-btn"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#f3ede1] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold transition cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -139,12 +139,12 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           </h1>
 
           {/* Excerpt */}
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium leading-relaxed mb-6 border-l-4 border-sky-500 pl-4 py-1 bg-slate-50 dark:bg-slate-800/70 rounded-r-lg">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium leading-relaxed mb-6 border-l-4 border-sky-500 pl-4 py-1 bg-[#f6efe3] dark:bg-slate-800/70 rounded-r-lg">
             {excerpt}
           </p>
 
           {/* Meta Info Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-[#eae2d3] dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 mb-6">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-300 flex items-center justify-center font-bold text-sm">
                 ✍️
@@ -174,21 +174,21 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           </div>
 
           {/* Featured Image */}
-          <div className="relative rounded-xl overflow-hidden mb-6 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
+          <div className="relative rounded-xl overflow-hidden mb-6 bg-[#f3ede1] dark:bg-slate-800 border border-[#eae2d3] dark:border-slate-800">
             <img
               src={post.image}
               alt={post.image_alt_bn || post.title_bn}
               className="w-full max-h-[500px] object-cover"
             />
             {post.image_alt_bn && (
-              <div className="text-center py-2 px-4 bg-slate-100 dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 italic">
+              <div className="text-center py-2 px-4 bg-[#f3ede1] dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 italic">
                 {lang === 'bn' ? post.image_alt_bn : (post.image_alt_en || post.image_alt_bn)}
               </div>
             )}
           </div>
 
           {/* Social Share Buttons */}
-          <div className="flex items-center flex-wrap gap-2.5 mb-8 p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center flex-wrap gap-2.5 mb-8 p-3 bg-[#f6efe3] dark:bg-slate-800/80 rounded-xl border border-[#eae2d3] dark:border-slate-700">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
               <Share2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               {t('article.share', lang)}:
@@ -326,7 +326,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
               {post.tags.map((tag, idx) => (
                 <span
                   key={idx}
-                  className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-md transition"
+                  className="text-xs bg-[#f3ede1] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-md transition"
                 >
                   #{tag}
                 </span>
@@ -335,7 +335,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
           )}
 
           {/* Comments Section */}
-          <section className="pt-8 border-t border-slate-200 dark:border-slate-800 mb-8">
+          <section className="pt-8 border-t border-[#eae2d3] dark:border-slate-800 mb-8">
             <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-4">
               <MessageSquare className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>{t('article.comments_title', lang)}</span>
@@ -348,7 +348,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
             <div className="space-y-3 mb-6">
               {postComments.length > 0 ? (
                 postComments.map((comm) => (
-                  <div key={comm.id} className="p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
+                  <div key={comm.id} className="p-4 bg-[#f6efe3] dark:bg-slate-800/70 rounded-xl border border-[#eae2d3] dark:border-slate-700 text-sm">
                     <div className="flex items-center justify-between mb-1 text-xs">
                       <span className="font-bold text-slate-900 dark:text-slate-100">{comm.author_name}</span>
                       <span className="text-slate-400 dark:text-slate-500">
@@ -366,7 +366,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
             </div>
 
             {/* Submit Comment Form */}
-            <form onSubmit={handleCommentSubmit} className="bg-slate-50 dark:bg-slate-800/80 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <form onSubmit={handleCommentSubmit} className="bg-[#f6efe3] dark:bg-slate-800/80 p-4 sm:p-5 rounded-xl border border-[#eae2d3] dark:border-slate-700">
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">
                 {t('article.leave_comment', lang)}
               </h4>
@@ -385,7 +385,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                   value={commentName}
                   onChange={(e) => setCommentName(e.target.value)}
                   placeholder={t('article.name_placeholder', lang)}
-                  className="w-full text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full text-xs sm:text-sm bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400"
                 />
                 <textarea
                   required
@@ -393,7 +393,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder={t('article.comment_placeholder', lang)}
-                  className="w-full text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full text-xs sm:text-sm bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400"
                 ></textarea>
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -413,7 +413,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
 
           {/* Related News Stories */}
           {relatedPosts.length > 0 && (
-            <section className="pt-6 border-t border-slate-200 dark:border-slate-800">
+            <section className="pt-6 border-t border-[#eae2d3] dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-4">
                 {t('article.related_news', lang)}
               </h3>
@@ -422,7 +422,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                   <div
                     key={rel.id}
                     onClick={() => onSelectRelated(rel)}
-                    className="group cursor-pointer bg-slate-50 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 transition"
+                    className="group cursor-pointer bg-[#f6efe3] dark:bg-slate-800/60 hover:bg-[#fffdf8] dark:hover:bg-slate-800 rounded-xl border border-[#eae2d3] dark:border-slate-700/80 p-3 transition"
                   >
                     <img
                       src={rel.image}

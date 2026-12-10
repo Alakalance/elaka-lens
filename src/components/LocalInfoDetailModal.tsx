@@ -66,9 +66,9 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
 
   return (
     <div id="local-info-detail-modal" className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex justify-center p-2 sm:p-4 md:p-6">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-slate-200 dark:border-slate-800 transition-colors">
+      <div className="relative w-full max-w-2xl bg-[#fffdf8] dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-[#eae2d3] dark:border-slate-800 transition-colors">
         {/* Header */}
-        <div className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-5 py-3.5 border-b border-[#eae2d3] dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded">
               {translateCategory(item.category, lang).toUpperCase()}
@@ -88,7 +88,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#f3ede1] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold transition cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -109,7 +109,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
           </h2>
 
           {/* Location & Quick Summary Box */}
-          <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3 mb-6 text-xs sm:text-sm">
+          <div className="bg-[#f6efe3] dark:bg-slate-800/70 border border-[#eae2d3] dark:border-slate-700 rounded-xl p-4 space-y-3 mb-6 text-xs sm:text-sm">
             <div className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
               <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
@@ -140,7 +140,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex justify-between items-center">
+            <div className="pt-2 border-t border-[#eae2d3] dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex justify-between items-center">
               <span>{t('local_info_detail.last_updated', lang)}: {new Date(item.last_updated).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US')}</span>
               <span>👁️ {item.views} {lang === 'bn' ? 'বার দেখা হয়েছে' : 'views'}</span>
             </div>
@@ -153,9 +153,9 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
 
           {/* Category Extra Data (e.g. commodities list, doctor info, blood donors) */}
           {item.category === 'market' && item.extra_data?.items && (
-            <div className="mb-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="mb-6 overflow-x-auto rounded-xl border border-[#eae2d3] dark:border-slate-700">
               <table className="w-full text-xs sm:text-sm text-left">
-                <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">
+                <thead className="bg-[#f3ede1] dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">
                   <tr>
                     <th className="p-3">{lang === 'bn' ? 'পণ্যের নাম' : 'Commodity'}</th>
                     <th className="p-3">{lang === 'bn' ? 'আজকের মূল্য' : 'Today Price'}</th>
@@ -190,7 +190,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
                 {item.extra_data.contacts.map((c: any, i: number) => (
                   <div key={i} className="p-2.5 bg-red-50 dark:bg-red-950/40 rounded-lg border border-red-200 dark:border-red-800 flex justify-between items-center">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{lang === 'bn' ? c.label_bn : (c.label_en || c.label_bn)}</span>
-                    <a href={`tel:${c.number}`} className="font-bold text-red-700 dark:text-red-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-red-300 dark:border-red-700">
+                    <a href={`tel:${c.number}`} className="font-bold text-red-700 dark:text-red-400 bg-[#fffdf8] dark:bg-slate-900 px-2 py-0.5 rounded border border-red-300 dark:border-red-700">
                       {c.number}
                     </a>
                   </div>
@@ -232,7 +232,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
                       <span className="font-bold text-slate-900 dark:text-slate-100">{r.service}</span>
                       <span className="text-slate-500 dark:text-slate-400 ml-2">({r.from} ➔ {r.to})</span>
                     </div>
-                    <span className="font-bold text-teal-800 dark:text-teal-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-teal-300 dark:border-teal-700">
+                    <span className="font-bold text-teal-800 dark:text-teal-300 bg-[#fffdf8] dark:bg-slate-900 px-2 py-0.5 rounded border border-teal-300 dark:border-teal-700">
                       {r.time}
                     </span>
                   </div>
@@ -242,7 +242,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
           )}
 
           {/* Action Buttons Row */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-[#eae2d3] dark:border-slate-800">
             {item.contact_phone && (
               <a
                 href={`tel:${item.contact_phone}`}
@@ -268,7 +268,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
 
             <button
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"
+              className="inline-flex items-center gap-1 bg-[#f3ede1] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? (lang === 'bn' ? 'লিংক কপি হয়েছে' : 'Link Copied') : (lang === 'bn' ? 'লিংক কপি' : 'Copy Link')}</span>
@@ -276,7 +276,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
 
             <button
               onClick={() => setShowCorrectionForm(!showCorrectionForm)}
-              className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 bg-slate-50 dark:bg-slate-800/80 hover:bg-red-50 dark:hover:bg-red-950/30 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ml-auto"
+              className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 bg-[#f6efe3] dark:bg-slate-800/80 hover:bg-red-50 dark:hover:bg-red-950/30 border border-[#eae2d3] dark:border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ml-auto"
             >
               <Flag className="w-3.5 h-3.5 text-red-500" />
               <span>{t('local_info_detail.report_correction', lang)}</span>
@@ -302,7 +302,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
                     value={correctionText}
                     onChange={(e) => setCorrectionText(e.target.value)}
                     placeholder={lang === 'bn' ? 'কোন তথ্যটি ভুল এবং সঠিক তথ্য কী হবে তা সংক্ষেপে লিখুন...' : 'Briefly describe what information is incorrect and the correct details...'}
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded p-2 text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                    className="w-full bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded p-2 text-xs outline-none focus:ring-2 focus:ring-amber-400"
                   ></textarea>
                   <button
                     type="submit"

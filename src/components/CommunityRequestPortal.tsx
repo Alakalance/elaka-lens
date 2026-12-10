@@ -186,7 +186,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
   return (
     <section
       id="community-request-portal-section"
-      className="my-8 p-5 sm:p-7 bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors"
+      className="my-8 p-5 sm:p-7 bg-[#fffdf8] dark:bg-slate-900/60 rounded-2xl border border-[#eae2d3] dark:border-slate-800 shadow-xs transition-colors"
     >
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -226,7 +226,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
           return (
             <div
               key={cat.id}
-              className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2.5 hover:border-sky-400 dark:hover:border-sky-500 transition"
+              className="bg-[#f6efe3] dark:bg-slate-800/70 border border-[#eae2d3] dark:border-slate-700/80 rounded-xl p-3 flex flex-col justify-between gap-2.5 hover:border-sky-400 dark:hover:border-sky-500 transition"
             >
               <div
                 onClick={() => setSelectedTab(cat.id)}
@@ -236,7 +236,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
                   <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${cat.accentBg} text-white flex items-center justify-center shadow-xs`}>
                     {renderCommunityCategoryIcon(cat.id, 'w-4 h-4')}
                   </div>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-[#fffdf8] dark:bg-slate-900 px-2 py-0.5 rounded-full border border-[#eae2d3] dark:border-slate-700">
                     {count}
                   </span>
                 </div>
@@ -248,7 +248,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
               <button
                 type="button"
                 onClick={() => onOpenRequestModal(cat.id)}
-                className="w-full py-1.5 px-2 rounded-lg bg-white dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-slate-700 hover:border-sky-400 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
+                className="w-full py-1.5 px-2 rounded-lg bg-[#fffdf8] dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-[#eae2d3] dark:border-slate-700 hover:border-sky-400 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition"
               >
                 <Plus className="w-3 h-3" />
                 <span>{lang === 'bn' ? 'রিকোয়েস্ট করুন' : 'Request'}</span>
@@ -266,7 +266,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
           className={`whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer border ${
             selectedTab === 'all'
               ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-600'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+              : 'bg-[#f3ede1] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#eae2d3] dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
           }`}
         >
           {lang === 'bn' ? `সকল (${approvedItems.length})` : `All (${approvedItems.length})`}
@@ -283,7 +283,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
               className={`whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5 cursor-pointer border ${
                 isActive
                   ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-600'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+                  : 'bg-[#f3ede1] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#eae2d3] dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700'
               }`}
             >
               {renderCommunityCategoryIcon(cat.id, 'w-3.5 h-3.5')}
@@ -303,7 +303,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
             return (
               <div
                 key={item.id}
-                className="bg-slate-50 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4"
+                className="bg-[#f6efe3] dark:bg-slate-800/60 hover:bg-[#fffdf8] dark:hover:bg-slate-800 rounded-xl border border-[#eae2d3] dark:border-slate-700/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -322,7 +322,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
                     <img
                       src={item.image_url}
                       alt={item.title}
-                      className="w-full h-36 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                      className="w-full h-36 object-cover rounded-lg border border-[#eae2d3] dark:border-slate-700"
                       loading="lazy"
                     />
                   )}
@@ -365,7 +365,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                <div className="pt-3 border-t border-[#eae2d3] dark:border-slate-700 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1 truncate">
                       <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
@@ -396,7 +396,7 @@ export const CommunityRequestSection: React.FC<CommunityRequestSectionProps> = (
           })}
         </div>
       ) : (
-        <div className="text-center py-10 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+        <div className="text-center py-10 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-[#ddd2bd] dark:border-slate-700 space-y-3">
           <p className="text-slate-600 dark:text-slate-400 text-sm">
             {lang === 'bn'
               ? 'এই ক্যাটাগরিতে এখনো কোনো অনুমোদিত পোস্ট নেই। আপনি প্রথম রিকোয়েস্ট পাঠাতে পারেন!'
@@ -543,7 +543,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
       id="community-request-modal"
       className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex justify-center p-3 sm:p-6"
     >
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-slate-200 dark:border-slate-800">
+      <div className="relative w-full max-w-3xl bg-[#fffdf8] dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-[#eae2d3] dark:border-slate-800">
         {/* Modal Header */}
         <div className="sticky top-0 z-20 bg-slate-900 dark:bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -607,7 +607,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                     className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
                       isSelected
                         ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 ring-2 ring-sky-400/40 text-sky-900 dark:text-sky-100'
-                        : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+                        : 'bg-[#f6efe3] dark:bg-slate-800/70 border-[#eae2d3] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-400'
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${cat.accentBg} text-white flex items-center justify-center shrink-0`}>
@@ -637,7 +637,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 <select
                   value={bloodGroup}
                   onChange={(e) => setBloodGroup(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 >
                   {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => (
                     <option key={bg} value={bg}>
@@ -656,7 +656,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 <select
                   value={lostFoundType}
                   onChange={(e) => setLostFoundType(e.target.value as 'lost' | 'found')}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 >
                   <option value="lost">হারানো গিয়েছে (Lost)</option>
                   <option value="found">পাওয়া গেছে (Found)</option>
@@ -674,7 +674,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                   value={priceOrRent}
                   onChange={(e) => setPriceOrRent(e.target.value)}
                   placeholder={category === 'house_rent' ? 'যেমন: ৳ ১২,০০০ / মাস (২ রুম)' : 'যেমন: ৫ শতাংশ - ৳ ২০ লক্ষ'}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 />
               </div>
             )}
@@ -689,7 +689,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                   value={serviceType}
                   onChange={(e) => setServiceType(e.target.value)}
                   placeholder="যেমন: ইলেকট্রিশিয়ান / এসি মেরামত / টিউশনি"
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 />
               </div>
             )}
@@ -704,7 +704,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                   value={promotionBudget}
                   onChange={(e) => setPromotionBudget(e.target.value)}
                   placeholder="যেমন: ৭ দিন স্পন্সরড পোস্ট - ৳ ১,৫০০"
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 />
               </div>
             )}
@@ -718,7 +718,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://... (থাকলে দিতে পারেন)"
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
           </div>
@@ -734,7 +734,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={lang === 'bn' ? activeMeta.titlePlaceholderBn : activeMeta.titlePlaceholderEn}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+              className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
             />
           </div>
 
@@ -748,12 +748,12 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder={lang === 'bn' ? activeMeta.detailsPlaceholderBn : activeMeta.detailsPlaceholderEn}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+              className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
             />
           </div>
 
           {/* Step 3: Location Selection */}
-          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
+          <div className="bg-[#f6efe3] dark:bg-slate-800/60 border border-[#eae2d3] dark:border-slate-700 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-sky-500" />
@@ -775,42 +775,42 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                   value={division}
                   onChange={(e) => setDivision(e.target.value)}
                   placeholder="বিভাগ (যেমন: ঢাকা)"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
                   placeholder="জেলা (যেমন: গাজীপুর)"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={upazila}
                   onChange={(e) => setUpazila(e.target.value)}
                   placeholder="উপজেলা/থানা"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={municipality}
                   onChange={(e) => setMunicipality(e.target.value)}
                   placeholder="পৌরসভা (ঐচ্ছিক)"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={union}
                   onChange={(e) => setUnion(e.target.value)}
                   placeholder="ইউনিয়ন (ঐচ্ছিক)"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
                 <input
                   type="text"
                   value={ward}
                   onChange={(e) => setWard(e.target.value)}
                   placeholder="ওয়ার্ড (ঐচ্ছিক)"
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 />
               </div>
             ) : (
@@ -825,7 +825,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                     setUnion('');
                     setWard('');
                   }}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   {BANGLADESH_DIVISIONS.map((d) => (
                     <option key={d.name_en} value={d.name_en}>
@@ -843,7 +843,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                     setUnion('');
                     setWard('');
                   }}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   <option value="">— জেলা নির্বাচন করুন —</option>
                   {districtList.map((d) => (
@@ -861,7 +861,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                     setUnion('');
                     setWard('');
                   }}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   <option value="">— উপজেলা/থানা (ঐচ্ছিক) —</option>
                   {upazilaList.map((u) => (
@@ -874,7 +874,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 <select
                   value={municipality}
                   onChange={(e) => setMunicipality(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   <option value="">— পৌরসভা (ঐচ্ছিক) —</option>
                   {subAreas.municipalities.map((m) => (
@@ -887,7 +887,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 <select
                   value={union}
                   onChange={(e) => setUnion(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   <option value="">— ইউনিয়ন (ঐচ্ছিক) —</option>
                   {subAreas.unions.map((u) => (
@@ -900,7 +900,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 <select
                   value={ward}
                   onChange={(e) => setWard(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
+                  className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white"
                 >
                   <option value="">— ওয়ার্ড (ঐচ্ছিক) —</option>
                   {(subAreas.wards.length ? subAreas.wards : BANGLADESH_STANDARD_WARDS_BN).map((w) => (
@@ -917,7 +917,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
               value={addressDetail}
               onChange={(e) => setAddressDetail(e.target.value)}
               placeholder="সুনির্দিষ্ট ঠিকানা বা রাস্তার নাম (ঐচ্ছিক, যেমন: ব্যাংক টাউন রোড নং ২)"
-              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white text-xs"
+              className="w-full bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white text-xs"
             />
           </div>
 
@@ -933,7 +933,7 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 value={applicantName}
                 onChange={(e) => setApplicantName(e.target.value)}
                 placeholder="আপনার পূর্ণ নাম"
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
 
@@ -947,13 +947,13 @@ export const CommunityRequestModal: React.FC<CommunityRequestModalProps> = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
-                className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                className="w-full bg-[#f6efe3] dark:bg-slate-800 border border-[#ddd2bd] dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-sky-400"
               />
             </div>
           </div>
 
           {/* Submit Footer */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#eae2d3] dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}

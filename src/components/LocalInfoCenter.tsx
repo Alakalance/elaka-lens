@@ -73,12 +73,12 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
       case 'lost_found':
         return <span className="bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 text-[11px] font-bold px-2 py-0.5 rounded">{label}</span>;
       default:
-        return <span className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300 text-[11px] font-bold px-2 py-0.5 rounded">{label}</span>;
+        return <span className="bg-[#f3ede1] dark:bg-slate-800 text-slate-800 dark:text-slate-300 text-[11px] font-bold px-2 py-0.5 rounded">{label}</span>;
     }
   };
 
   return (
-    <section id="local-info-center-section" className="my-8 p-5 sm:p-7 bg-slate-100/75 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
+    <section id="local-info-center-section" className="my-8 p-5 sm:p-7 bg-slate-100/75 dark:bg-slate-900/50 rounded-2xl border border-[#eae2d3] dark:border-slate-800 shadow-xs transition-colors">
       <div>
         {/* Section Heading */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-6">
@@ -97,7 +97,7 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
             </p>
           </div>
 
-          <span className="text-xs text-slate-500 dark:text-slate-300 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 shadow-xs">
+          <span className="text-xs text-slate-500 dark:text-slate-300 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-md border border-[#eae2d3] dark:border-slate-700 shadow-xs">
             {lang === 'bn' ? '✓ ১০০% ভেরিফাইড নাগরিক সেবা' : '✓ 100% Verified Community Data'}
           </span>
         </div>
@@ -113,7 +113,7 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
                 className={`whitespace-nowrap px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-xs border ${
                   isActive
                     ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-600 ring-2 ring-sky-400/50'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-[#eae2d3] dark:border-slate-700 hover:bg-[#f6efe3] dark:hover:bg-slate-700/80 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.icon}
@@ -134,7 +134,7 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
                 key={item.id}
                 id={`info-card-${item.id}`}
                 onClick={() => onItemClick(item)}
-                className="group cursor-pointer bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+                className="group cursor-pointer bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -157,7 +157,7 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
 
                   {/* Highlights / Meta pills depending on category */}
                   {item.category === 'market' && item.extra_data?.items && (
-                    <div className="bg-slate-50 dark:bg-slate-800/80 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 mb-3 space-y-1 text-xs">
+                    <div className="bg-[#f6efe3] dark:bg-slate-800/80 p-2.5 rounded-lg border border-[#eae2d3] dark:border-slate-700 mb-3 space-y-1 text-xs">
                       {item.extra_data.items.slice(0, 3).map((comm: any, idx: number) => (
                         <div key={idx} className="flex justify-between items-center text-slate-700 dark:text-slate-300">
                           <span>{lang === 'bn' ? comm.name_bn : comm.name_en}</span>
@@ -221,7 +221,7 @@ export const LocalInfoCenter: React.FC<LocalInfoCenterProps> = ({
         </div>
 
         {filteredItems.length === 0 && (
-          <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="text-center py-12 bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800">
             <p className="text-slate-500 dark:text-slate-400 text-sm">
               {lang === 'bn'
                 ? 'এই ক্যাটাগরিতে বর্তমানে কোনো তথ্য পাওয়া যায়নি।'

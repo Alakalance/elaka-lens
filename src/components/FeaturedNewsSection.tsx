@@ -24,7 +24,7 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
   const getExcerpt = (p: NewsPost) => (lang === 'bn' ? p.excerpt_bn : (p.excerpt_en || p.excerpt_bn));
 
   return (
-    <section id="featured-top-news-section" className="py-6 border-b border-slate-200 dark:border-slate-800">
+    <section id="featured-top-news-section" className="py-6 border-b border-[#eae2d3] dark:border-slate-800">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-6 bg-sky-600 rounded-xs"></span>
@@ -43,9 +43,9 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
           <div
             id={`lead-post-${leadPost.id}`}
             onClick={() => onPostClick(leadPost)}
-            className="lg:col-span-7 group cursor-pointer bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col"
+            className="lg:col-span-7 group cursor-pointer bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col"
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+            <div className="relative aspect-video w-full overflow-hidden bg-[#f3ede1] dark:bg-slate-800">
               <img
                 src={leadPost.image}
                 alt={leadPost.image_alt_bn || leadPost.title_bn}
@@ -110,9 +110,9 @@ export const FeaturedNewsSection: React.FC<FeaturedNewsSectionProps> = ({
               key={post.id}
               id={`side-post-${post.id}`}
               onClick={() => onPostClick(post)}
-              className="group cursor-pointer bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex gap-4 hover:shadow-xs hover:border-sky-300 dark:hover:border-sky-500 transition"
+              className="group cursor-pointer bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 p-3.5 flex gap-4 hover:shadow-xs hover:border-sky-300 dark:hover:border-sky-500 transition"
             >
-              <div className="relative w-32 sm:w-36 h-24 sm:h-26 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+              <div className="relative w-32 sm:w-36 h-24 sm:h-26 shrink-0 overflow-hidden rounded-lg bg-[#f3ede1] dark:bg-slate-800">
                 <img
                   src={post.image}
                   alt={post.image_alt_bn || post.title_bn}

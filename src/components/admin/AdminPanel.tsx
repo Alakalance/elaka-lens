@@ -933,9 +933,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
           <div className="flex flex-col items-center text-center gap-3 pt-3">
             <img
-              src="/assets/logo-dark.svg"
+              src="/assets/logo-main.png"
               alt="এলাকালেন্স | ElakaLens"
-              className="h-12 w-auto"
+              className="h-14 w-auto"
             />
             <div>
               <h2 className="text-xl font-bold text-white">

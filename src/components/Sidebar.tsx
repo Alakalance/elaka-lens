@@ -24,7 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside id="main-sidebar-container" className="space-y-6">
       {/* 1. Popular / Most Read News */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+      <div className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 p-5 shadow-xs">
         <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100 dark:border-slate-800">
           <span className="w-2 h-5 bg-red-600 rounded-xs"></span>
           <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
@@ -68,7 +68,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* 2. Sidebar Ad Slot 1 (Local Sponsor / Google AdSense / Adsterra) */}
       {sidebarAd?.enabled && (
-        <div id="sidebar-300-ad-slot" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs">
+        <div id="sidebar-300-ad-slot" className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 p-3 sm:p-4 shadow-xs">
           <AdBanner
             slot={sidebarAd}
             googleConfig={ads?.google_adsense}
@@ -81,7 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* 3. Facebook Page Box Placeholder */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+      <div className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 p-5 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm">
             f
@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-slate-800/80 rounded-lg p-3 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-2 mb-3">
+        <div className="bg-[#f6efe3] dark:bg-slate-800/80 rounded-lg p-3 border border-[#eae2d3] dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-2 mb-3">
           <p>
             {lang === 'bn'
               ? 'নিয়মিত স্থানীয় ভিডিও ও ব্রেকিং খবরের জন্য আমাদের অফিশিয়াল ফেসবুক পেজে লাইক ও ফলো দিয়ে সাথে থাকুন।'
@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* 4. Sidebar Ad Slot 2 (Second Sidebar Ad) */}
       {ads?.sidebar_secondary?.enabled && (
-        <div id="sidebar-secondary-ad-slot" className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-xs">
+        <div id="sidebar-secondary-ad-slot" className="bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 p-3 sm:p-4 shadow-xs">
           <AdBanner
             slot={ads.sidebar_secondary}
             googleConfig={ads?.google_adsense}

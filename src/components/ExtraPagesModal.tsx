@@ -69,7 +69,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
 
   return (
     <div id="extra-pages-modal" className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex justify-center p-3 sm:p-6">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-slate-200 dark:border-slate-800 transition-colors">
+      <div className="relative w-full max-w-3xl bg-[#fffdf8] dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-auto border border-[#eae2d3] dark:border-slate-800 transition-colors">
         {/* Header */}
         <div className="sticky top-0 z-20 bg-slate-900 dark:bg-slate-950 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2">
@@ -144,21 +144,21 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
           {pageId === 'contact' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-center">
+                <div className="p-4 bg-[#f6efe3] dark:bg-slate-800/70 border border-[#eae2d3] dark:border-slate-700 rounded-xl text-center">
                   <Mail className="w-6 h-6 text-sky-600 dark:text-sky-400 mx-auto mb-2" />
                   <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
                     {lang === 'bn' ? 'ইমেইল করুন' : 'Email Us'}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{settings.contact_email}</div>
                 </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-center">
+                <div className="p-4 bg-[#f6efe3] dark:bg-slate-800/70 border border-[#eae2d3] dark:border-slate-700 rounded-xl text-center">
                   <Phone className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
                   <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
                     {lang === 'bn' ? 'হটলাইন কল' : 'Call Hotline'}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{settings.contact_phone}</div>
                 </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-center">
+                <div className="p-4 bg-[#f6efe3] dark:bg-slate-800/70 border border-[#eae2d3] dark:border-slate-700 rounded-xl text-center">
                   <MapPin className="w-6 h-6 text-red-600 dark:text-red-400 mx-auto mb-2" />
                   <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
                     {lang === 'bn' ? 'প্রধান কার্যালয়' : 'Head Office'}
@@ -167,7 +167,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                 </div>
               </div>
 
-              <form onSubmit={handleContactSubmit} className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <form onSubmit={handleContactSubmit} className="bg-[#f6efe3] dark:bg-slate-800/80 p-5 rounded-xl border border-[#eae2d3] dark:border-slate-700 space-y-3">
                 <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                   {lang === 'bn' ? 'আমাদের কাছে সরাসরি বার্তা পাঠান' : 'Send Us a Direct Message'}
                 </h4>
@@ -190,7 +190,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder={lang === 'bn' ? 'আপনার নাম' : 'Your Name'}
-                    className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                    className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
                   />
                   <input
                     type="tel"
@@ -198,7 +198,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
                     placeholder={lang === 'bn' ? 'মোবাইল নম্বর' : 'Phone / Mobile Number'}
-                    className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                    className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
                   />
                 </div>
                 <textarea
@@ -207,7 +207,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                   value={contactMessage}
                   onChange={(e) => setContactMessage(e.target.value)}
                   placeholder={lang === 'bn' ? 'আপনার বক্তব্য বা এলাকার সংবাদের তথ্য লিখুন...' : 'Enter your news tip, inquiry or feedback...'}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
+                  className="w-full bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-sky-400"
                 ></textarea>
                 <button
                   type="submit"
@@ -270,7 +270,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                 </div>
               </div>
 
-              <form onSubmit={handleAdSubmit} className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <form onSubmit={handleAdSubmit} className="bg-[#f6efe3] dark:bg-slate-800/80 p-5 rounded-xl border border-[#eae2d3] dark:border-slate-700 space-y-3">
                 <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                   {lang === 'bn' ? 'বিজ্ঞাপন বুকিং বা অনুসন্ধানের জন্য তথ্য দিন' : 'Ad Booking & Inquiries'}
                 </h4>
@@ -293,7 +293,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     value={adName}
                     onChange={(e) => setAdName(e.target.value)}
                     placeholder={lang === 'bn' ? 'প্রতিষ্ঠান অথবা আপনার নাম' : 'Company or Full Name'}
-                    className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                    className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
                   />
                   <input
                     type="tel"
@@ -301,13 +301,13 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     value={adPhone}
                     onChange={(e) => setAdPhone(e.target.value)}
                     placeholder={lang === 'bn' ? 'যোগাযোগের মোবাইল নম্বর' : 'Phone / Mobile Number'}
-                    className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                    className="bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
                 <select
                   value={adType}
                   onChange={(e) => setAdType(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                  className="w-full bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
                 >
                   <option value="banner_728">
                     {lang === 'bn' ? 'হেডার ব্যানার (728x90)' : 'Header Banner (728x90)'}
@@ -340,7 +340,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                       ? 'বিজ্ঞাপনের বিবরণ, লক্ষ্যমাত্রার জেলা/উপজেলা বা বাজেট লিখুন (ঐচ্ছিক)'
                       : 'Target district/upazila, duration or campaign notes (Optional)'
                   }
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                  className="w-full bg-[#fffdf8] dark:bg-slate-900 border border-[#ddd2bd] dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-400"
                 />
                 <button
                   type="submit"

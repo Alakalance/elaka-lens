@@ -46,11 +46,11 @@ export const LatestNewsGrid: React.FC<LatestNewsGridProps> = ({
             <article
               id={`news-card-${post.id}`}
               onClick={() => onPostClick(post)}
-              className="group cursor-pointer bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+              className="group cursor-pointer bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
                 {/* Image & Badges */}
-                <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#f3ede1] dark:bg-slate-800">
                   <img
                     src={post.image}
                     alt={post.image_alt_bn || post.title_bn}
@@ -141,7 +141,7 @@ export const LatestNewsGrid: React.FC<LatestNewsGridProps> = ({
       </div>
 
       {posts.length === 0 && (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div className="text-center py-16 bg-[#fffdf8] dark:bg-slate-900 rounded-2xl border border-[#eae2d3] dark:border-slate-800">
           <p className="text-slate-500 dark:text-slate-400 text-base">
             {lang === 'bn'
               ? 'এই ফিল্টারে কোনো সংবাদ পাওয়া যায়নি।'

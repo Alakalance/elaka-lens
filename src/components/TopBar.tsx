@@ -278,7 +278,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <div
       id="elaka-top-bar"
-      className="bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 text-[11.5px] border-b border-slate-200 dark:border-slate-800 py-1.5 transition-colors"
+      className="bg-[#faf7f1] dark:bg-slate-950 text-slate-700 dark:text-slate-200 text-[11.5px] border-b border-[#eae2d3] dark:border-slate-800 py-1.5 transition-colors"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-1.5">
         {/* Left: Original Live Badge + 2-Line Stacked Editorial Dateline */}
@@ -446,7 +446,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             id="admin-login-shortcut-btn"
             onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1 bg-slate-200/80 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer transition"
+            className="inline-flex items-center gap-1 bg-slate-200/80 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 px-2.5 py-1 rounded-md border border-[#ddd2bd] dark:border-slate-700 font-semibold cursor-pointer transition"
             title={lang === 'bn' ? 'অ্যাডমিন ও রিপোর্টার প্যানেল' : 'Admin & Reporter Portal'}
           >
             <Lock className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />

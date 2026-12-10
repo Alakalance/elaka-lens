@@ -15,7 +15,7 @@ export const BusinessDirectorySection: React.FC<BusinessDirectorySectionProps> =
   onOpenPage
 }) => {
   return (
-    <section id="business-directory-homepage-section" className="my-8 p-5 sm:p-7 bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
+    <section id="business-directory-homepage-section" className="my-8 p-5 sm:p-7 bg-[#fffdf8] dark:bg-slate-900/60 rounded-2xl border border-[#eae2d3] dark:border-slate-800 shadow-xs transition-colors">
       <div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
           <div>
@@ -56,7 +56,7 @@ export const BusinessDirectorySection: React.FC<BusinessDirectorySectionProps> =
               <div
                 key={biz.id}
                 id={`biz-card-${biz.id}`}
-                className="bg-slate-50 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-amber-400 dark:hover:border-amber-500 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+                className="bg-[#f6efe3] dark:bg-slate-800/60 hover:bg-[#fffdf8] dark:hover:bg-slate-800 rounded-xl border border-[#eae2d3] dark:border-slate-700/80 hover:border-amber-400 dark:hover:border-amber-500 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between"
               >
                 <div>
                   {/* Top package tag & Image */}
@@ -81,7 +81,7 @@ export const BusinessDirectorySection: React.FC<BusinessDirectorySectionProps> =
                     <img
                       src={biz.image_url}
                       alt={name}
-                      className="w-16 h-16 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      className="w-16 h-16 rounded-lg object-cover border border-[#eae2d3] dark:border-slate-700 shrink-0"
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       onError={(e) => {
@@ -103,7 +103,7 @@ export const BusinessDirectorySection: React.FC<BusinessDirectorySectionProps> =
                     {desc}
                   </p>
 
-                  <div className="bg-white dark:bg-slate-900/80 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-1 mb-3">
+                  <div className="bg-[#fffdf8] dark:bg-slate-900/80 p-2.5 rounded-lg border border-[#eae2d3] dark:border-slate-700 text-xs space-y-1 mb-3">
                     <div className="flex items-start gap-1.5 text-slate-700 dark:text-slate-300">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                       <span className="line-clamp-1">{address}</span>
@@ -112,7 +112,7 @@ export const BusinessDirectorySection: React.FC<BusinessDirectorySectionProps> =
                 </div>
 
                 {/* Actions */}
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#eae2d3] dark:border-slate-700 flex items-center justify-between gap-2">
                   <a
                     href={`tel:${biz.phone}`}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-lg text-xs transition"
