@@ -52,7 +52,6 @@ import {
   CheckCircle,
   Clock,
   Eye,
-  ShieldCheck,
   Flame,
   Star,
   ExternalLink,
@@ -265,8 +264,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     if (error || !authData?.user) {
       setLoginError(
         isBn
-          ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-          : 'Incorrect email or password! Please try again.'
+          ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়! এখনো অ্যাকাউন্ট না বানিয়ে থাকলে, নিচের "সুপার অ্যাডমিন অ্যাকাউন্ট তৈরি করুন" বোতামে আগে অ্যাকাউন্ট বানান, তারপর লগইন করুন।'
+          : 'Incorrect email or password! If you have not created the account yet, use the "Create the Super Admin account" button below first, then sign in.'
       );
       return;
     }
@@ -869,15 +868,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     return (
       <div
         id="admin-panel-overlay"
-        className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 overflow-y-auto bg-slate-950 flex items-center justify-center p-4"
       >
-        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 text-slate-100 space-y-5 relative">
-          <div className="absolute top-4 right-4 flex items-center gap-2">
-            <div className="flex items-center gap-0.5 p-0.5 bg-slate-950 border border-slate-800 rounded-lg text-[11px]">
+        {/* Warm background: soft sky + emerald glows over a faint dot texture */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(14,165,233,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.16),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(99,102,241,0.14),transparent_55%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(rgba(148,163,184,0.14)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+          <div className="absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-sky-500/20 blur-3xl" />
+          <div className="absolute -bottom-28 -right-10 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl" />
+        </div>
+
+        <div className="relative w-full max-w-md bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-3xl shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)] p-6 sm:p-8 text-slate-100 space-y-5 overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-400 via-blue-500 to-emerald-400" />
+          <div className="absolute top-5 right-5 flex items-center gap-2">
+            <div className="flex items-center gap-0.5 p-0.5 bg-slate-950/80 border border-white/10 rounded-full text-[11px]">
               <button
                 type="button"
                 onClick={() => handleAdminLangChange('bn')}
-                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
                   isBn ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -886,7 +894,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <button
                 type="button"
                 onClick={() => handleAdminLangChange('en')}
-                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
                   !isBn ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -896,37 +904,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+              className="p-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 cursor-pointer"
               aria-label="Close login"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-800 pr-24">
-            <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
+          <div className="flex flex-col items-center text-center gap-3 pt-3">
+            <img
+              src="/assets/logo-dark.svg"
+              alt="এলাকালেন্স | ElakaLens"
+              className="h-12 w-auto"
+            />
             <div>
-              <h2 className="text-lg font-bold text-white">
-                {isBn ? 'এলাকালেন্স স্টাফ ও অ্যাডমিন লগইন' : 'ElakaLens Staff & Admin Sign In'}
+              <h2 className="text-xl font-bold text-white">
+                {isBn ? 'অ্যাডমিন লগইন' : 'Admin Sign In'}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 mt-1">
                 {isBn
-                  ? 'আপনার নির্ধারিত ইমেইল ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে প্রবেশ করুন'
-                  : 'Sign in with your assigned email and password to access the dashboard'}
+                  ? 'আপনার ইমেইল ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে প্রবেশ করুন'
+                  : 'Sign in with your email and password to access the dashboard'}
               </p>
             </div>
           </div>
 
           {loginError && (
-            <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-medium">
+            <div className="p-3.5 rounded-2xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-medium leading-relaxed">
               ⚠️ {loginError}
             </div>
           )}
 
           {loginInfo && (
-            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs font-medium">
+            <div className="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs font-medium leading-relaxed">
               ✅ {loginInfo}
             </div>
           )}
@@ -937,7 +947,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {isBn ? 'ইমেইল ঠিকানা (Email)' : 'Email Address'}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="email"
                   required
@@ -945,7 +955,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="222nexoramedia@gmail.com"
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-slate-500 outline-none transition"
+                  className="w-full bg-white/5 border border-white/10 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30 rounded-2xl pl-10 pr-3 py-3 text-white placeholder-slate-500 outline-none transition"
                 />
               </div>
             </div>
@@ -955,14 +965,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {isBn ? 'পাসওয়ার্ড (Password)' : 'Password'}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type={showLoginPassword ? 'text' : 'password'}
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder={isBn ? 'আপনার পাসওয়ার্ড লিখুন' : 'Enter your password'}
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-10 py-2.5 text-white placeholder-slate-500 outline-none transition"
+                  className="w-full bg-white/5 border border-white/10 focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30 rounded-2xl pl-10 pr-10 py-3 text-white placeholder-slate-500 outline-none transition"
                 />
                 <button
                   type="button"
@@ -976,7 +986,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <button
               type="submit"
-              className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer shadow-sm"
+              className="w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold py-3 px-4 rounded-2xl transition cursor-pointer shadow-lg shadow-sky-500/25"
             >
               {isBn ? 'লগইন করুন (Sign In)' : 'Sign In'}
             </button>
@@ -984,19 +994,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <button
               type="button"
               onClick={handleSuperAdminSignup}
-              className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer border border-slate-700"
+              className="w-full bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 font-semibold py-3 px-4 rounded-2xl transition cursor-pointer border border-sky-500/40"
             >
               {isBn
                 ? 'প্রথমবার? সুপার অ্যাডমিন অ্যাকাউন্ট তৈরি করুন'
                 : 'First time? Create the Super Admin account'}
             </button>
           </form>
-
-          <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-            {isBn
-              ? `লগইন এখন Supabase Auth দিয়ে হয় — কোডে কোনো পাসওয়ার্ড রাখা নেই। প্রথমবার উপরের ইমেইল (${SUPER_ADMIN_EMAIL}) ও নিজের পছন্দের পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) দিয়ে অ্যাকাউন্ট তৈরি করুন, তারপর লগইন করুন।`
-              : `Sign-in now uses Supabase Auth — no passwords are stored in code. The first time, create the account with the email above (${SUPER_ADMIN_EMAIL}) and a password of your choice (at least 8 characters), then sign in.`}
-          </div>
         </div>
       </div>
     );
