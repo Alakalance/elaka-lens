@@ -1,0 +1,3520 @@
+import React, { useEffect, useState } from 'react';
+import {
+  SiteDataState,
+  UserRole,
+  NewsPost,
+  LocalInfoItem,
+  BusinessListing,
+  AdsterraAdsConfig,
+  AdProposalItem,
+  CommunityRequestCategory,
+  CommunityRequestItem,
+  StaffUser,
+  SiteSettings,
+  CommentItem,
+  Language
+} from '../../types';
+import { BANGLADESH_DIVISIONS } from '../../data/bangladeshAreas';
+import { formatBilingualLocation, translateCategory } from '../../data/translations';
+import { toBengaliDigits } from '../../utils/calendarHelpers';
+import { AdminLocationSelector } from './AdminLocationSelector';
+import { UserManagementPage } from './UserManagementPage';
+import {
+  AdminSidebar,
+  AdminTab,
+  canAccessAdminTab,
+  TEAM_ROLES_META
+} from './AdminSidebar';
+import { DashboardOverview } from './DashboardOverview';
+import { CATEGORIES_LIST } from '../CategoryNav';
+import {
+  COMMUNITY_REQUEST_CATEGORIES,
+  getCommunityCategoryMeta,
+  renderCommunityCategoryIcon
+} from '../CommunityRequestPortal';
+import { exportNetlifyZip } from '../../utils/zipExporter';
+import {
+  X,
+  FileText,
+  Building,
+  Store,
+  Megaphone,
+  Bot,
+  MessageSquare,
+  Settings,
+  Download,
+  Upload,
+  RefreshCw,
+  Plus,
+  Edit2,
+  Trash2,
+  CheckCircle,
+  Clock,
+  Eye,
+  ShieldCheck,
+  Flame,
+  Star,
+  ExternalLink,
+  Save,
+  Package,
+  Sparkles,
+  Code,
+  Info,
+  Check,
+  Zap,
+  Phone,
+  Inbox,
+  ClipboardList,
+  MapPin,
+  XCircle,
+  Users,
+  Mail,
+  Lock,
+  EyeOff
+} from 'lucide-react';
+
+interface AdminPanelProps {
+  data: SiteDataState;
+  onUpdateData: (updater: (prev: SiteDataState) => SiteDataState) => void;
+  onClose: () => void;
+  lang: Language;
+  onLanguageChange?: (lang: Language) => void;
+}
+
+const ADMIN_SESSION_KEY = 'elakalens_admin_session';
+
+const DEFAULT_STAFF_PASSWORDS: Record<string, string> = {
+  'admin@elakalens.local': 'admin123',
+  'kabir.editor@elakalens.local': 'editor123',
+  'rana.reporter@elakalens.local': 'reporter123',
+  'ads@elakalens.local': 'ads123'
+};
+
+function mapStaffRoleToUserRole(roleName: string): UserRole {
+  const normalized = roleName.trim().toLowerCase();
+  if (normalized === 'super admin' || normalized === 'super_admin') return 'super_admin';
+  if (normalized === 'editor') return 'editor';
+  if (normalized === 'ad manager' || normalized === 'ad_manager') return 'ad_manager';
+  return 'reporter';
+}
+
+interface ActiveAdminSession {
+  id?: string;
+  name: string;
+  email?: string;
+  role: UserRole;
+  roleLabel?: string;
+}
+
+export const AdminPanel: React.FC<AdminPanelProps> = ({
+  data,
+  onUpdateData,
+  onClose,
+  lang,
+  onLanguageChange
+}) => {
+  const [adminLang, setAdminLang] = useState<Language>(lang);
+  useEffect(() => {
+    setAdminLang(lang);
+  }, [lang]);
+
+  const handleAdminLangChange = (nextLang: Language) => {
+    setAdminLang(nextLang);
+    if (onLanguageChange) {
+      onLanguageChange(nextLang);
+    }
+  };
+
+  const isBn = adminLang === 'bn';
+  const fmt = (n: number | string) => (isBn ? toBengaliDigits(n) : String(n));
+  // Persisted Authentication State
+  const [currentUser, setCurrentUser] = useState<ActiveAdminSession | null>(() => {
+    try {
+      const saved = localStorage.getItem(ADMIN_SESSION_KEY);
+      if (saved === 'logged_out') return null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.role && parsed.name) return parsed as ActiveAdminSession;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return {
+      id: 'staff-1',
+      name: 'Super Admin',
+      email: 'admin@elakalens.local',
+      role: 'super_admin',
+      roleLabel: 'Super Admin'
+    };
+  });
+
+  // Login Form State (shown after Logout)
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  // Current active tab in Admin
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+
+  const [adProposalFilter, setAdProposalFilter] = useState<
+    'all' | 'pending' | 'contacted' | 'approved' | 'rejected'
+  >('all');
+
+  const [reqCatFilter, setReqCatFilter] = useState<'all' | CommunityRequestCategory>('all');
+  const [reqStatusFilter, setReqStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+
+  // Status message / toast
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setStatusMessage(msg);
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  // Editing modals state
+  const [editingPost, setEditingPost] = useState<Partial<NewsPost> | null>(null);
+  const [editingInfo, setEditingInfo] = useState<Partial<LocalInfoItem> | null>(null);
+  const [editingBiz, setEditingBiz] = useState<Partial<BusinessListing> | null>(null);
+
+  // n8n JSON input box state
+  const [n8nJsonInput, setN8nJsonInput] = useState<string>('');
+
+  // Role-Based Access Control helpers
+  const activeRole: UserRole = currentUser?.role || 'reporter';
+  const isReporter = activeRole === 'reporter';
+  const canPublishPosts = activeRole === 'super_admin' || activeRole === 'editor';
+  const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
+
+  const persistSession = (session: ActiveAdminSession | null) => {
+    try {
+      if (session) {
+        localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+      } else {
+        localStorage.setItem(ADMIN_SESSION_KEY, 'logged_out');
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  // Super Admin preview switch (strictly guarded so non-super-admin roles can NEVER switch roles)
+  const loginAs = (name: string, role: UserRole) => {
+    if (currentUser?.role !== 'super_admin') return;
+    const roleLabel = TEAM_ROLES_META.find((r) => r.role === role)?.label || role;
+    const nextSession: ActiveAdminSession = { name, role, roleLabel };
+    setCurrentUser(nextSession);
+    persistSession(nextSession);
+    if (!canAccessAdminTab(role, activeTab)) {
+      setActiveTab('overview');
+    }
+    showToast(
+      isBn
+        ? `লগইন সফল: ${name} (${roleLabel})`
+        : `Signed in: ${name} (${roleLabel})`
+    );
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    persistSession(null);
+    setActiveTab('overview');
+    setLoginEmail('');
+    setLoginPassword('');
+    setLoginError(null);
+  };
+
+  const handleCredentialLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+
+    const normalizedEmail = loginEmail.trim().toLowerCase();
+    const matchedStaff = (data.staff_users || []).find(
+      (u) => u.email.trim().toLowerCase() === normalizedEmail
+    );
+
+    if (!matchedStaff) {
+      setLoginError(
+        isBn
+          ? 'এই ইমেইল ঠিকানায় কোনো অ্যাডমিন বা স্টাফ অ্যাকাউন্ট পাওয়া যায়নি।'
+          : 'No admin or staff account was found with this email.'
+      );
+      return;
+    }
+
+    if (matchedStaff.status !== 'active') {
+      setLoginError(
+        isBn
+          ? 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় (Inactive) করা হয়েছে। সুপার অ্যাডমিনের সাথে যোগাযোগ করুন।'
+          : 'Your account is inactive. Please contact the Super Admin.'
+      );
+      return;
+    }
+
+    const expectedPassword =
+      matchedStaff.password || DEFAULT_STAFF_PASSWORDS[normalizedEmail] || '';
+    if (!expectedPassword || loginPassword !== expectedPassword) {
+      setLoginError(
+        isBn
+          ? 'পাসওয়ার্ড সঠিক নয়! অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+          : 'Incorrect password! Please try again.'
+      );
+      return;
+    }
+
+    const mappedRole = mapStaffRoleToUserRole(matchedStaff.role);
+    const nextSession: ActiveAdminSession = {
+      id: matchedStaff.id,
+      name: matchedStaff.name,
+      email: matchedStaff.email,
+      role: mappedRole,
+      roleLabel: matchedStaff.role
+    };
+
+    setCurrentUser(nextSession);
+    persistSession(nextSession);
+    setActiveTab('overview');
+    setLoginPassword('');
+    showToast(
+      isBn
+        ? `স্বাগতম ${matchedStaff.name} (${matchedStaff.role})`
+        : `Welcome ${matchedStaff.name} (${matchedStaff.role})`
+    );
+  };
+
+  // Safe data arrays to prevent any undefined length errors
+  const adminPosts = data.news_posts || data.posts || [];
+  const adminLocalInfo = data.local_info || [];
+  const adminBusinesses = data.businesses || [];
+  const adminComments = data.comments || [];
+  const adminAdProposals = data.ad_proposals || [];
+  const pendingAdProposals = adminAdProposals.filter((p) => p.status === 'pending').length;
+  const adminCommunityRequests = data.community_requests || [];
+  const pendingCommunityRequests = adminCommunityRequests.filter((r) => r.status === 'pending').length;
+  const adminStaffUsers = data.staff_users || [];
+
+  /* ----------------- News Post Operations ----------------- */
+  const handleSavePost = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPost) return;
+
+    if (!editingPost.source_name) {
+      alert(
+        isBn
+          ? 'সংবাদের সুনির্দিষ্ট উৎস (Source Name) উল্লেখ বাধ্যতামূলক!'
+          : 'A specific news source (Source Name) is mandatory!'
+      );
+      return;
+    }
+
+    // Reporters are restricted to saving drafts only (cannot publish directly)
+    const enforcedStatus: 'published' | 'draft' = isReporter
+      ? 'draft'
+      : editingPost.status === 'draft'
+      ? 'draft'
+      : 'published';
+
+    onUpdateData((prev) => {
+      const now = new Date().toISOString();
+      const currentPosts = prev.news_posts || prev.posts || [];
+      let updatedPosts: NewsPost[];
+      if (editingPost.id) {
+        // Edit existing
+        updatedPosts = currentPosts.map((p) =>
+          p.id === editingPost.id
+            ? ({
+                ...p,
+                ...editingPost,
+                status: isReporter ? 'draft' : enforcedStatus,
+                updated_at: now
+              } as NewsPost)
+            : p
+        );
+      } else {
+        // Create new
+        const newPost: NewsPost = {
+          id: `news-${Date.now()}`,
+          slug: editingPost.slug || `news-${Date.now()}`,
+          title_bn: editingPost.title_bn || 'নতুন শিরোনাম',
+          title_en: editingPost.title_en || '',
+          excerpt_bn: editingPost.excerpt_bn || '',
+          excerpt_en: editingPost.excerpt_en || '',
+          body_bn: editingPost.body_bn || '',
+          body_en: editingPost.body_en || '',
+          image: editingPost.image || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=1000',
+          image_alt_bn: editingPost.image_alt_bn || '',
+          image_alt_en: editingPost.image_alt_en || '',
+          category: editingPost.category || 'স্থানীয় সংবাদ',
+          location: editingPost.location || { division: 'Dhaka', district: 'Dhaka' },
+          author: {
+            name_bn: currentUser?.name || 'স্টাফ রিপোর্টার',
+            name_en: 'Staff Reporter',
+            role: currentUser?.role || 'reporter'
+          },
+          source_name: editingPost.source_name || 'এলাকালেন্স নিজস্ব সূত্র',
+          source_url: editingPost.source_url || '',
+          reading_time_min: editingPost.reading_time_min || 3,
+          published_at: now,
+          updated_at: now,
+          views: 0,
+          shares: 0,
+          status: enforcedStatus,
+          is_breaking: Boolean(editingPost.is_breaking),
+          is_featured: Boolean(editingPost.is_featured),
+          is_sponsored: Boolean(editingPost.is_sponsored),
+          is_sample: false,
+          tags: editingPost.tags || ['স্থানীয়', 'খবর']
+        };
+        updatedPosts = [newPost, ...currentPosts];
+      }
+      return { ...prev, posts: updatedPosts, news_posts: updatedPosts };
+    });
+
+    setEditingPost(null);
+    showToast(
+      enforcedStatus === 'draft'
+        ? isBn
+          ? 'সংবাদটি ড্রাফট (Draft) হিসেবে সংরক্ষণ করা হয়েছে!'
+          : 'Story saved as Draft!'
+        : isBn
+        ? 'সংবাদ সফলভাবে পাবলিশ ও সংরক্ষণ করা হয়েছে!'
+        : 'Story published & saved successfully!'
+    );
+  };
+
+  const handlePublishPost = (id: string) => {
+    if (!canPublishPosts) return;
+    onUpdateData((prev) => {
+      const current = prev.news_posts || prev.posts || [];
+      const updated = current.map((p) =>
+        p.id === id ? { ...p, status: 'published' as const, updated_at: new Date().toISOString() } : p
+      );
+      return { ...prev, posts: updated, news_posts: updated };
+    });
+    showToast(
+      isBn
+        ? 'ড্রাফট সংবাদটি লাইভ পোর্টালে পাবলিশ করা হয়েছে!'
+        : 'Draft story published to live portal!'
+    );
+  };
+
+  const handleDeletePost = (id: string) => {
+    if (
+      !confirm(
+        isBn
+          ? 'আপনি কি নিশ্চিতভাবে এই সংবাদটি মুছে ফেলতে চান?'
+          : 'Are you sure you want to delete this story?'
+      )
+    )
+      return;
+    onUpdateData((prev) => {
+      const current = prev.news_posts || prev.posts || [];
+      const updated = current.filter((p) => p.id !== id);
+      return {
+        ...prev,
+        posts: updated,
+        news_posts: updated
+      };
+    });
+    showToast(isBn ? 'সংবাদ মুছে ফেলা হয়েছে' : 'Story deleted');
+  };
+
+  /* ----------------- Local Info Operations ----------------- */
+  const handleSaveInfo = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingInfo) return;
+
+    onUpdateData((prev) => {
+      const now = new Date().toISOString();
+      if (editingInfo.id) {
+        return {
+          ...prev,
+          local_info: prev.local_info.map((it) =>
+            it.id === editingInfo.id ? ({ ...it, ...editingInfo, last_updated: now } as LocalInfoItem) : it
+          )
+        };
+      } else {
+        const newInfo: LocalInfoItem = {
+          id: `info-${Date.now()}`,
+          slug: editingInfo.slug || `info-${Date.now()}`,
+          category: editingInfo.category || 'notice',
+          title_bn: editingInfo.title_bn || 'নতুন তথ্য',
+          title_en: editingInfo.title_en || '',
+          details_bn: editingInfo.details_bn || '',
+          details_en: editingInfo.details_en || '',
+          location: editingInfo.location || { division: 'Dhaka', district: 'Dhaka' },
+          contact_phone: editingInfo.contact_phone || '',
+          contact_email: editingInfo.contact_email || '',
+          map_url: editingInfo.map_url || '',
+          timing_bn: editingInfo.timing_bn || '',
+          timing_en: editingInfo.timing_en || '',
+          is_verified: Boolean(editingInfo.is_verified),
+          status: editingInfo.status || 'published',
+          last_updated: now,
+          views: 0,
+          is_sample: false,
+          extra_data: editingInfo.extra_data || {}
+        };
+        return { ...prev, local_info: [newInfo, ...prev.local_info] };
+      }
+    });
+
+    setEditingInfo(null);
+    showToast(isBn ? 'তথ্য সফলভাবে সংরক্ষণ করা হয়েছে' : 'Local info saved successfully');
+  };
+
+  const handleDeleteInfo = (id: string) => {
+    if (
+      !confirm(
+        isBn
+          ? 'আপনি কি এই তথ্যটি ডিলিট করতে চান?'
+          : 'Are you sure you want to delete this local info item?'
+      )
+    )
+      return;
+    onUpdateData((prev) => ({
+      ...prev,
+      local_info: prev.local_info.filter((it) => it.id !== id)
+    }));
+    showToast(isBn ? 'তথ্য মুছে ফেলা হয়েছে' : 'Local info deleted');
+  };
+
+  /* ----------------- Business Operations ----------------- */
+  const handleSaveBiz = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBiz) return;
+
+    onUpdateData((prev) => {
+      if (editingBiz.id) {
+        return {
+          ...prev,
+          businesses: prev.businesses.map((b) =>
+            b.id === editingBiz.id ? ({ ...b, ...editingBiz } as BusinessListing) : b
+          )
+        };
+      } else {
+        const newBiz: BusinessListing = {
+          id: `biz-${Date.now()}`,
+          name_bn: editingBiz.name_bn || 'নতুন ব্যবসা',
+          name_en: editingBiz.name_en || '',
+          category_bn: editingBiz.category_bn || 'সাধারণ দোকান',
+          category_en: editingBiz.category_en || 'General Shop',
+          phone: editingBiz.phone || '',
+          address_bn: editingBiz.address_bn || '',
+          address_en: editingBiz.address_en || '',
+          location: editingBiz.location || { division: 'Dhaka', district: 'Dhaka' },
+          map_url: editingBiz.map_url || '',
+          image_url: editingBiz.image_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
+          description_bn: editingBiz.description_bn || '',
+          description_en: editingBiz.description_en || '',
+          package_type: editingBiz.package_type || 'free',
+          expiry_date: editingBiz.expiry_date || '2026-12-31',
+          payment_status: editingBiz.payment_status || 'free',
+          is_featured_homepage: Boolean(editingBiz.is_featured_homepage)
+        };
+        return { ...prev, businesses: [newBiz, ...prev.businesses] };
+      }
+    });
+
+    setEditingBiz(null);
+    showToast(isBn ? 'ব্যবসা প্রতিষ্ঠান সফলভাবে সংরক্ষণ করা হয়েছে' : 'Business listing saved');
+  };
+
+  const handleDeleteBiz = (id: string) => {
+    if (
+      !confirm(
+        isBn
+          ? 'এই প্রতিষ্ঠানটি মুছে ফেলতে চান?'
+          : 'Are you sure you want to delete this business listing?'
+      )
+    )
+      return;
+    onUpdateData((prev) => ({
+      ...prev,
+      businesses: prev.businesses.filter((b) => b.id !== id)
+    }));
+    showToast(isBn ? 'প্রতিষ্ঠান মুছে ফেলা হয়েছে' : 'Business deleted');
+  };
+
+  /* ----------------- n8n Automation Import ----------------- */
+  const handleProcessN8nInbox = () => {
+    try {
+      const parsed = JSON.parse(n8nJsonInput);
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+
+      let addedCount = 0;
+      onUpdateData((prev) => {
+        const newPosts: NewsPost[] = items.map((item, idx) => ({
+          id: `n8n-${Date.now()}-${idx}`,
+          slug: item.slug || `auto-news-${Date.now()}-${idx}`,
+          title_bn: item.title_bn || item.title || 'অটোমেটেড সংবাদ শিরোনাম',
+          title_en: item.title_en || '',
+          excerpt_bn: item.excerpt_bn || item.summary || 'সংক্ষিপ্ত সারসংক্ষেপ',
+          excerpt_en: item.excerpt_en || '',
+          body_bn: item.body_bn || item.content || 'বিস্তারিত প্রতিবেদন...',
+          body_en: item.body_en || '',
+          image: item.image || 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1000',
+          category: item.category || 'স্থানীয় সংবাদ',
+          location: item.location || { division: 'Dhaka', district: 'Dhaka' },
+          author: {
+            name_bn: 'DeepSeek এআই বট (রিভিউ অপেক্ষমাণ)',
+            name_en: 'DeepSeek AI Bot (Pending Review)',
+            role: 'reporter'
+          },
+          source_name: item.source_name || 'এআই / অটোমেশন স্ক্র্যাপার',
+          source_url: item.source_url || '',
+          reading_time_min: 2,
+          published_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          views: 0,
+          shares: 0,
+          status: 'draft', // MUST default to draft for human editor approval
+          is_breaking: false,
+          is_featured: false,
+          is_sponsored: false,
+          is_sample: false
+        }));
+
+        addedCount = newPosts.length;
+        const currentPosts = prev.news_posts || prev.posts || [];
+        const combined = [...newPosts, ...currentPosts];
+        return { ...prev, posts: combined, news_posts: combined };
+      });
+
+      setN8nJsonInput('');
+      showToast(
+        isBn
+          ? `${addedCount} টি অটোমেটেড সংবাদ ড্রাফটে যোগ হয়েছে! অনুগ্রহ করে রিভিউ করুন।`
+          : `${addedCount} automated stories added to drafts! Please review them.`
+      );
+    } catch (err: any) {
+      alert(
+        isBn
+          ? 'ভুল JSON ফরম্যাট! সঠিক JSON পেস্ট করুন। Error: ' + err.message
+          : 'Invalid JSON format! Please paste valid JSON. Error: ' + err.message
+      );
+    }
+  };
+
+  /* ----------------- Comments Moderation ----------------- */
+  const handleApproveComment = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      comments: prev.comments.map((c) => (c.id === id ? { ...c, status: 'approved' } : c))
+    }));
+    showToast(isBn ? 'মন্তব্য অনুমোদিত হয়েছে' : 'Comment approved');
+  };
+
+  const handleRejectComment = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      comments: prev.comments.map((c) => (c.id === id ? { ...c, status: 'rejected' } : c))
+    }));
+    showToast(isBn ? 'মন্তব্য প্রত্যাখ্যাত হয়েছে' : 'Comment rejected');
+  };
+
+  const handleDeleteComment = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      comments: prev.comments.filter((c) => c.id !== id)
+    }));
+    showToast(isBn ? 'মন্তব্য মুছে ফেলা হয়েছে' : 'Comment deleted');
+  };
+
+  /* ----------------- Ad Proposals Management ----------------- */
+  const handleUpdateAdProposalStatus = (id: string, status: AdProposalItem['status']) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      ad_proposals: (prev.ad_proposals || []).map((p) =>
+        p.id === id ? { ...p, status } : p
+      )
+    }));
+    const statusLabels: Record<AdProposalItem['status'], string> = isBn
+      ? {
+          pending: 'অপেক্ষমাণ',
+          contacted: 'যোগাযোগ হয়েছে',
+          approved: 'অনুমোদিত',
+          rejected: 'বাতিল'
+        }
+      : {
+          pending: 'Pending',
+          contacted: 'Contacted',
+          approved: 'Approved',
+          rejected: 'Rejected'
+        };
+    showToast(
+      isBn
+        ? `বিজ্ঞাপন প্রস্তাবের স্ট্যাটাস "${statusLabels[status]}" করা হয়েছে`
+        : `Ad proposal status updated to "${statusLabels[status]}"`
+    );
+  };
+
+  const handleDeleteAdProposal = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      ad_proposals: (prev.ad_proposals || []).filter((p) => p.id !== id)
+    }));
+    showToast(isBn ? 'বিজ্ঞাপন প্রস্তাব মুছে ফেলা হয়েছে' : 'Ad proposal deleted');
+  };
+
+  const getAdTypeLabel = (adType: string) => {
+    switch (adType) {
+      case 'banner_728':
+        return isBn ? 'হেডার ব্যানার (728x90)' : 'Header Banner (728x90)';
+      case 'sidebar_300':
+        return isBn ? 'সাইডবার স্কয়ার ব্যানার (300x250)' : 'Sidebar Square Banner (300x250)';
+      case 'portal_sidebar':
+        return isBn ? 'পোর্টাল বাম/ডান সাইডবার ব্যানার (160x600)' : 'Portal Left/Right Rail (160x600)';
+      case 'in_article':
+        return isBn ? 'খবরের মাঝখানে ইন-আর্টিকেল ব্যানার' : 'In-Article Banner';
+      case 'bottom_sticky':
+        return isBn ? 'নিচ থেকে আপ হওয়া স্লাইড-আপ ব্যানার' : 'Bottom Slide-Up Sticky Banner';
+      case 'directory':
+        return isBn ? 'বিজনেস ডিরেক্টরি স্পন্সর প্যাকেজ' : 'Business Directory Sponsor Package';
+      case 'custom':
+        return isBn ? 'কাস্টম প্রমোশন ও স্পন্সরড নিউজ' : 'Custom Promotion & Sponsored Story';
+      default:
+        return adType;
+    }
+  };
+
+  /* ----------------- Community Requests Management ----------------- */
+  const handleUpdateCommunityRequestStatus = (
+    id: string,
+    status: CommunityRequestItem['status']
+  ) => {
+    const now = new Date().toISOString();
+    onUpdateData((prev) => ({
+      ...prev,
+      community_requests: (prev.community_requests || []).map((req) =>
+        req.id === id ? { ...req, status, reviewed_at: now } : req
+      )
+    }));
+
+    if (status === 'approved') {
+      showToast(
+        isBn
+          ? 'রিকোয়েস্ট অনুমোদিত হয়েছে এবং ওয়েবসাইটে প্রকাশিত হয়েছে!'
+          : 'Request approved and published on the portal!'
+      );
+    } else if (status === 'rejected') {
+      showToast(isBn ? 'রিকোয়েস্টটি রিজেক্ট (বাতিল) করা হয়েছে' : 'Request rejected');
+    } else {
+      showToast(isBn ? 'রিকোয়েস্ট অপেক্ষমাণ তালিকায় নেওয়া হয়েছে' : 'Request moved to pending');
+    }
+  };
+
+  const handleDeleteCommunityRequest = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      community_requests: (prev.community_requests || []).filter((req) => req.id !== id)
+    }));
+    showToast(isBn ? 'রিকোয়েস্টটি মুছে ফেলা হয়েছে' : 'Request deleted');
+  };
+
+  /* ----------------- Staff User Management (Super Admin Only) ----------------- */
+  const handleAddStaff = (newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>) => {
+    const created: StaffUser = {
+      ...newStaff,
+      id: `staff-${Date.now()}`,
+      status: 'active',
+      created_at: new Date().toISOString()
+    };
+    onUpdateData((prev) => ({
+      ...prev,
+      staff_users: [...(prev.staff_users || []), created]
+    }));
+    showToast(
+      isBn
+        ? `নতুন স্টাফ "${created.name}" (${created.role}) সফলভাবে যুক্ত হয়েছে!`
+        : `New staff "${created.name}" (${created.role}) added!`
+    );
+  };
+
+  const handleToggleStaffStatus = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      staff_users: (prev.staff_users || []).map((u) =>
+        u.id === id ? { ...u, status: u.status === 'active' ? 'inactive' : 'active' } : u
+      )
+    }));
+    showToast(isBn ? 'স্টাফ অ্যাকাউন্টের স্ট্যাটাস আপডেট করা হয়েছে' : 'Staff account status updated');
+  };
+
+  const handleDeleteStaff = (id: string) => {
+    onUpdateData((prev) => ({
+      ...prev,
+      staff_users: (prev.staff_users || []).filter((u) => u.id !== id)
+    }));
+    showToast(isBn ? 'স্টাফ অ্যাকাউন্ট মুছে ফেলা হয়েছে' : 'Staff account deleted');
+  };
+
+  /* ----------------- Export & Backup ----------------- */
+  const handleExportNetlify = async () => {
+    try {
+      showToast(isBn ? 'Netlify ZIP প্যাকেজ তৈরি হচ্ছে...' : 'Building Netlify ZIP package...');
+      await exportNetlifyZip(data);
+      showToast(isBn ? 'Netlify ZIP সফলভাবে ডাউনলোড হয়েছে!' : 'Netlify ZIP downloaded!');
+    } catch (err: any) {
+      alert((isBn ? 'ZIP তৈরি করতে ব্যর্থ: ' : 'ZIP export failed: ') + err.message);
+    }
+  };
+
+  const handleDownloadBackup = () => {
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `elakalens-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(isBn ? 'JSON ব্যাকআপ ডাউনলোড হয়েছে' : 'JSON backup downloaded');
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const imported = JSON.parse(event.target?.result as string);
+        const importedPosts = imported.news_posts || imported.posts;
+        if (!importedPosts || !imported.settings) {
+          throw new Error(isBn ? 'অবৈধ ব্যাকআপ ফাইল' : 'Invalid backup file');
+        }
+        onUpdateData(() => ({
+          ...imported,
+          posts: importedPosts,
+          news_posts: importedPosts
+        }));
+        showToast(isBn ? 'ব্যাকআপ সফলভাবে রিস্টোর করা হয়েছে!' : 'Backup restored successfully!');
+      } catch (err: any) {
+        alert((isBn ? 'ব্যাকআপ রিস্টোর ব্যর্থ: ' : 'Backup restore failed: ') + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Secure Staff & Admin Login Screen when logged out
+  if (!currentUser) {
+    return (
+      <div
+        id="admin-panel-overlay"
+        className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+      >
+        <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 text-slate-100 space-y-5 relative">
+          <div className="absolute top-4 right-4 flex items-center gap-2">
+            <div className="flex items-center gap-0.5 p-0.5 bg-slate-950 border border-slate-800 rounded-lg text-[11px]">
+              <button
+                type="button"
+                onClick={() => handleAdminLangChange('bn')}
+                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                  isBn ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                বাংলা
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAdminLangChange('en')}
+                className={`px-2 py-1 rounded font-semibold cursor-pointer ${
+                  !isBn ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+              aria-label="Close login"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3 pb-3 border-b border-slate-800 pr-24">
+            <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-white">
+                {isBn ? 'এলাকালেন্স স্টাফ ও অ্যাডমিন লগইন' : 'ElakaLens Staff & Admin Sign In'}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {isBn
+                  ? 'আপনার নির্ধারিত ইমেইল ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে প্রবেশ করুন'
+                  : 'Sign in with your assigned email and password to access the dashboard'}
+              </p>
+            </div>
+          </div>
+
+          {loginError && (
+            <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-medium">
+              ⚠️ {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleCredentialLogin} className="space-y-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="font-semibold text-slate-300 block">
+                {isBn ? 'ইমেইল ঠিকানা (Email)' : 'Email Address'}
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  required
+                  autoFocus
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="staff@elakalens.local"
+                  className="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-slate-500 outline-none transition"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-semibold text-slate-300 block">
+                {isBn ? 'পাসওয়ার্ড (Password)' : 'Password'}
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  required
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder={isBn ? 'আপনার পাসওয়ার্ড লিখুন' : 'Enter your password'}
+                  className="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-9 pr-10 py-2.5 text-white placeholder-slate-500 outline-none transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                >
+                  {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer shadow-sm"
+            >
+              {isBn ? 'লগইন করুন (Sign In)' : 'Sign In'}
+            </button>
+          </form>
+
+          <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+            {isBn
+              ? 'সুপার অ্যাডমিন কর্তৃক ইউজার ম্যানেজমেন্ট থেকে যুক্ত করা যেকোনো স্টাফের ইমেইল ও পাসওয়ার্ড দিয়ে এখানে লগইন করা যাবে। প্রত্যেকে শুধুমাত্র নিজ নিজ পদের (Role) অনুমোদিত সেকশনই দেখতে পাবেন।'
+              : 'Any staff account created by the Super Admin in User Management can sign in here. Each role only sees its authorized sections.'}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div id="admin-panel-overlay" className="fixed inset-0 z-50 overflow-hidden bg-slate-950/80 backdrop-blur-sm flex">
+      {/* Toast popup */}
+      {statusMessage && (
+        <div className="fixed top-4 right-4 z-60 bg-emerald-600 text-white px-4 py-2 rounded-xl shadow-xl text-xs font-bold animate-fade-in flex items-center gap-2">
+          <CheckCircle className="w-4 h-4" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {/* Main Admin Window */}
+      <div className="w-full h-full bg-slate-900 text-slate-100 flex flex-col md:flex-row overflow-hidden">
+        {/* Left Sidebar Navigation (RBAC Powered) */}
+        <AdminSidebar
+          currentUser={currentUser}
+          activeTab={activeTab}
+          lang={adminLang}
+          onLanguageChange={handleAdminLangChange}
+          onSelectTab={(tab) => {
+            if (canAccessAdminTab(activeRole, tab)) {
+              setActiveTab(tab);
+            }
+          }}
+          onLoginAs={loginAs}
+          onLogout={handleLogout}
+          onClose={onClose}
+          counts={{
+            posts: adminPosts.length,
+            localInfo: adminLocalInfo.length,
+            businesses: adminBusinesses.length,
+            adProposals: adminAdProposals.length,
+            pendingAdProposals,
+            communityRequests: adminCommunityRequests.length,
+            pendingCommunityRequests,
+            pendingComments: adminComments.filter((c) => c.status === 'pending').length,
+            staffUsers: adminStaffUsers.length
+          }}
+        />
+
+        {/* Right Main Content Panel */}
+        <div className="flex-1 bg-slate-900 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {/* 1. OVERVIEW DASHBOARD */}
+          {activeTab === 'overview' && (
+            <DashboardOverview
+              data={data}
+              activeRole={activeRole}
+              roleLabel={currentUser.roleLabel}
+              lang={adminLang}
+              onLanguageChange={handleAdminLangChange}
+              onSelectTab={(tab) => {
+                if (canAccessAdminTab(activeRole, tab)) {
+                  setActiveTab(tab);
+                }
+              }}
+              onQuickCreatePost={() => {
+                setEditingPost(isReporter ? { status: 'draft' } : { status: 'published' });
+                setActiveTab('news');
+              }}
+              onQuickCreateInfo={() => {
+                setEditingInfo({});
+                setActiveTab('local_info');
+              }}
+              onEditPost={(post) => setEditingPost(post)}
+              onExportNetlify={handleExportNetlify}
+              onCloseAdmin={onClose}
+            />
+          )}
+
+          {/* 2. NEWS POST MANAGER */}
+          {canAccess('news') && activeTab === 'news' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-white">
+                    {isBn ? 'সংবাদ ও প্রতিবেদন ব্যবস্থাপনা' : 'News & Editorial Management'}
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'দ্বিভাষিক (বাংলা/ইংরেজি) সংবাদ রচনা, উৎস বাধ্যতামূলক ও এডিট'
+                      : 'Bilingual (Bangla/English) news authoring, mandatory source & editing'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setEditingPost(isReporter ? { status: 'draft' } : { status: 'published' })}
+                  className="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {isReporter
+                      ? isBn
+                        ? 'নতুন ড্রাফট লিখুন'
+                        : 'Write New Draft'
+                      : isBn
+                      ? 'নতুন সংবাদ লিখুন'
+                      : 'Write New Story'}
+                  </span>
+                </button>
+              </div>
+
+              {isReporter && (
+                <div className="bg-amber-950/60 border border-amber-500/40 rounded-xl px-4 py-3 text-xs text-amber-200 flex items-center gap-2.5">
+                  <Info className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    {isBn ? (
+                      <>
+                        <strong className="text-amber-300">রিপোর্টার মোড (Draft Only):</strong> আপনি শুধুমাত্র{' '}
+                        <strong>ড্রাফট (Draft)</strong> হিসেবে প্রতিবেদন সেভ করতে পারবেন। সরাসরি পাবলিশ করার অনুমতি শুধুমাত্র Editor এবং Super Admin-এর রয়েছে।
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-amber-300">Reporter Mode (Draft Only):</strong> You can save articles only as{' '}
+                        <strong>Drafts</strong>. Direct publishing requires Editor or Super Admin approval.
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* News Table */}
+              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-900 text-slate-400 font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="p-3">{isBn ? 'শিরোনাম' : 'Headline'}</th>
+                      <th className="p-3">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                      <th className="p-3">{isBn ? 'এলাকা' : 'Location'}</th>
+                      <th className="p-3">{isBn ? 'উৎস' : 'Source'}</th>
+                      <th className="p-3">{isBn ? 'স্ট্যাটাস' : 'Status'}</th>
+                      <th className="p-3 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80">
+                    {adminPosts.map((post) => (
+                      <tr key={post.id} className="hover:bg-slate-900/50">
+                        <td className="p-3 max-w-xs">
+                          <div className="font-semibold text-white truncate">
+                            {isBn ? post.title_bn : post.title_en || post.title_bn}
+                          </div>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {isBn ? post.title_en : post.title_bn}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            {post.is_breaking && (
+                              <span className="bg-red-900 text-red-200 text-[9px] px-1 py-0.5 rounded font-bold">
+                                {isBn ? 'ব্রেকিং' : 'Breaking'}
+                              </span>
+                            )}
+                            {post.is_featured && (
+                              <span className="bg-amber-900 text-amber-200 text-[9px] px-1 py-0.5 rounded font-bold">
+                                {isBn ? 'ফিচার্ড' : 'Featured'}
+                              </span>
+                            )}
+                            {post.is_sponsored && (
+                              <span className="bg-purple-900 text-purple-200 text-[9px] px-1 py-0.5 rounded font-bold">
+                                {isBn ? 'স্পন্সরড' : 'Sponsored'}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-3 font-medium text-slate-300">
+                          {translateCategory(post.category, adminLang)}
+                        </td>
+                        <td className="p-3 text-slate-400">
+                          {formatBilingualLocation(post.location, adminLang) ||
+                            post.location.district ||
+                            post.location.division}
+                        </td>
+                        <td className="p-3 text-slate-400">{post.source_name}</td>
+                        <td className="p-3">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              post.status === 'published'
+                                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                : 'bg-amber-950 text-amber-300 border border-amber-800'
+                            }`}
+                          >
+                            {post.status === 'published'
+                              ? isBn
+                                ? 'প্রকাশিত (Published)'
+                                : 'Published'
+                              : isBn
+                              ? 'ড্রাফট (Draft)'
+                              : 'Draft'}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                          {canPublishPosts && post.status === 'draft' && (
+                            <button
+                              onClick={() => handlePublishPost(post.id)}
+                              className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              title={isBn ? 'সরাসরি পাবলিশ করুন' : 'Publish directly'}
+                            >
+                              <CheckCircle className="w-3 h-3" />
+                              <span>{isBn ? 'পাবলিশ' : 'Publish'}</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setEditingPost(post)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 cursor-pointer"
+                            title={isBn ? 'সম্পাদনা' : 'Edit'}
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          {(canPublishPosts || post.status === 'draft') && (
+                            <button
+                              onClick={() => handleDeletePost(post.id)}
+                              className="p-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 cursor-pointer"
+                              title={isBn ? 'মুছে ফেলুন' : 'Delete'}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 3. LOCAL INFO MANAGER */}
+          {canAccess('local_info') && activeTab === 'local_info' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-white">
+                    {isBn ? 'লোকাল ইনফো হাব ব্যবস্থাপনা' : 'Local Info Hub Management'}
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'নোটিশ, ডাক্তার, বাজার দর, বাস সময়সূচি ও জরুরি সেবা'
+                      : 'Notices, doctors, market prices, transit schedules & emergency services'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setEditingInfo({})}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isBn ? 'নতুন তথ্য যোগ করুন' : 'Add Local Info'}</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-900 text-slate-400 font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="p-3">{isBn ? 'শিরোনাম' : 'Title'}</th>
+                      <th className="p-3">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                      <th className="p-3">{isBn ? 'এলাকা' : 'Location'}</th>
+                      <th className="p-3">{isBn ? 'ভেরিফাইড?' : 'Verified?'}</th>
+                      <th className="p-3 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80">
+                    {data.local_info.map((it) => (
+                      <tr key={it.id} className="hover:bg-slate-900/50">
+                        <td className="p-3 max-w-xs">
+                          <div className="font-semibold text-white truncate">
+                            {isBn ? it.title_bn : it.title_en || it.title_bn}
+                          </div>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {isBn ? it.title_en : it.title_bn}
+                          </div>
+                        </td>
+                        <td className="p-3 uppercase font-bold text-emerald-400">{it.category}</td>
+                        <td className="p-3 text-slate-400">
+                          {formatBilingualLocation(it.location, adminLang)}
+                        </td>
+                        <td className="p-3">
+                          {it.is_verified ? (
+                            <span className="text-emerald-400 font-semibold">
+                              {isBn ? '✓ হ্যাঁ' : '✓ Verified'}
+                            </span>
+                          ) : (
+                            <span className="text-amber-500">{isBn ? 'অপেক্ষমাণ' : 'Pending'}</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-right space-x-2">
+                          <button
+                            onClick={() => setEditingInfo(it)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteInfo(it.id)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 4. BUSINESS DIRECTORY MANAGER */}
+          {canAccess('business') && activeTab === 'business' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-white">
+                    {isBn ? 'ব্যবসায়িক ডিরেক্টরি ব্যবস্থাপনা' : 'Business Directory Management'}
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'স্থানীয় দোকান, ক্লিনিক ও বাণিজ্যিক লিস্টিং'
+                      : 'Local shops, clinics, and commercial listings'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setEditingBiz({})}
+                  className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isBn ? 'নতুন প্রতিষ্ঠান যোগ করুন' : 'Add Business'}</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-900 text-slate-400 font-bold border-b border-slate-800">
+                    <tr>
+                      <th className="p-3">{isBn ? 'প্রতিষ্ঠান' : 'Business'}</th>
+                      <th className="p-3">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                      <th className="p-3">{isBn ? 'মোবাইল' : 'Phone'}</th>
+                      <th className="p-3">{isBn ? 'প্যাকেজ' : 'Package'}</th>
+                      <th className="p-3">{isBn ? 'মেয়াদ' : 'Expiry'}</th>
+                      <th className="p-3 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80">
+                    {data.businesses.map((biz) => (
+                      <tr key={biz.id} className="hover:bg-slate-900/50">
+                        <td className="p-3 font-semibold text-white">
+                          {isBn ? biz.name_bn : biz.name_en || biz.name_bn}
+                        </td>
+                        <td className="p-3 text-slate-300">
+                          {isBn ? biz.category_bn : biz.category_en || biz.category_bn}
+                        </td>
+                        <td className="p-3 text-emerald-400 font-mono">{biz.phone}</td>
+                        <td className="p-3 uppercase font-bold text-amber-400">{biz.package_type}</td>
+                        <td className="p-3 text-slate-400">{biz.expiry_date}</td>
+                        <td className="p-3 text-right space-x-2">
+                          <button
+                            onClick={() => setEditingBiz(biz)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteBiz(biz.id)}
+                            className="p-1.5 rounded bg-slate-800 hover:bg-red-900/50 text-red-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5. ADS & GOOGLE ADSENSE / ADSTERRA MANAGER */}
+          {canAccess('ads') && activeTab === 'ads' && (
+            <div className="space-y-6">
+              {/* Header Title */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+                <div>
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <Megaphone className="w-5 h-5 text-sky-400" />
+                    <span>
+                      {isBn
+                        ? 'বিজ্ঞাপন ও মনিটাইজেশন কন্ট্রোল সেন্টার'
+                        : 'Ads & Monetization Control Center'}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {isBn
+                      ? 'Google AdSense, Adsterra ও নিজস্ব লোকাল স্পন্সর ব্যানারের জন্য সকল সেকশন ও সেটিংস'
+                      : 'Configure Google AdSense, Adsterra, and local sponsor ad slots across the portal'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('ad_proposals')}
+                    className="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-full font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Inbox className="w-3.5 h-3.5" />
+                    <span className="tabular-nums">
+                      {isBn
+                        ? `প্রাপ্ত বিজ্ঞাপন প্রস্তাব (${fmt(adminAdProposals.length)})`
+                        : `Ad Proposals (${fmt(adminAdProposals.length)})`}
+                    </span>
+                    {pendingAdProposals > 0 && (
+                      <span className="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full tabular-nums">
+                        {fmt(pendingAdProposals)} {isBn ? 'নতুন' : 'New'}
+                      </span>
+                    )}
+                  </button>
+                  <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Google Ads Ready
+                  </span>
+                </div>
+              </div>
+
+              {/* Quick Inbox Alert inside Ads Manager if proposals exist */}
+              {adminAdProposals.length > 0 && (
+                <div className="bg-amber-950/30 border border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <Inbox className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-sm font-bold text-amber-200 tabular-nums">
+                        {isBn
+                          ? `মোট ${fmt(adminAdProposals.length)} টি বিজ্ঞাপন প্রস্তাব পাওয়া গেছে (${fmt(pendingAdProposals)} টি অপেক্ষমাণ)`
+                          : `${fmt(adminAdProposals.length)} ad proposals received (${fmt(pendingAdProposals)} pending)`}
+                      </div>
+                      <p className="text-xs text-slate-300 mt-0.5">
+                        {isBn ? 'সর্বশেষ আবেদন:' : 'Latest inquiry:'}{' '}
+                        <strong className="text-white">{adminAdProposals[0].advertiser_name}</strong> (
+                        {adminAdProposals[0].phone}) — {getAdTypeLabel(adminAdProposals[0].ad_type)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('ad_proposals')}
+                    className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs shrink-0 transition cursor-pointer"
+                  >
+                    {isBn ? 'সব প্রস্তাব দেখুন ও ম্যানেজ করুন' : 'View & Manage Proposals'}
+                  </button>
+                </div>
+              )}
+
+              {/* 1. MASTER GOOGLE ADSENSE CONFIGURATION CARD */}
+              <div className="bg-gradient-to-br from-slate-800 via-slate-800 to-slate-850 p-5 sm:p-6 rounded-2xl border border-sky-500/30 shadow-lg space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-400/30 flex items-center justify-center font-black text-lg shrink-0">
+                      G
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-base text-white flex items-center gap-2 flex-wrap">
+                        <span>
+                          {isBn ? 'Google AdSense ইন্টিগ্রেশন (গুগল অ্যাড)' : 'Google AdSense Integration'}
+                        </span>
+                        <span className="text-[10px] bg-sky-500 text-white font-bold px-2 py-0.5 rounded-full">
+                          {isBn ? 'ভবিষ্যতের জন্য প্রস্তুত' : 'Ready'}
+                        </span>
+                      </h3>
+                      <p className="text-xs text-slate-300">
+                        {isBn
+                          ? 'আপনার AdSense পাবলিশার কোড বসালে সাইটের নির্ধারিত স্লটে গুগল অ্যাড স্বয়ংক্রিয়ভাবে পরিবেশিত হবে'
+                          : 'Paste your AdSense publisher client ID to automatically serve ads in configured slots'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Enable Switch */}
+                  <label className="flex items-center gap-2 cursor-pointer bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-700 hover:border-sky-500 transition">
+                    <input
+                      type="checkbox"
+                      checked={data.ads.google_adsense?.enabled || false}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          ads: {
+                            ...prev.ads,
+                            google_adsense: {
+                              ...prev.ads.google_adsense!,
+                              enabled: e.target.checked
+                            }
+                          }
+                        }))
+                      }
+                      className="w-4 h-4 text-sky-500 rounded cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-white">
+                      {data.ads.google_adsense?.enabled
+                        ? isBn
+                          ? 'অ্যাডসেন্স চালু'
+                          : 'AdSense Enabled'
+                        : isBn
+                        ? 'অ্যাডসেন্স বন্ধ'
+                        : 'AdSense Disabled'}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Google Config Inputs Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-700/80 text-xs">
+                  {/* Client ID */}
+                  <div className="md:col-span-2 space-y-1">
+                    <label className="font-semibold text-slate-300 flex items-center gap-1.5">
+                      <span>
+                        {isBn ? 'পাবলিশার ক্লায়েন্ট আইডি (Publisher Client ID):' : 'Publisher Client ID:'}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-normal">(e.g. ca-pub-XXXXXXXXXXXXXXXX)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="ca-pub-1234567890123456"
+                      value={data.ads.google_adsense?.client_id || ''}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          ads: {
+                            ...prev.ads,
+                            google_adsense: {
+                              ...prev.ads.google_adsense!,
+                              client_id: e.target.value.trim()
+                            }
+                          }
+                        }))
+                      }
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-mono text-xs focus:border-sky-500 focus:outline-hidden"
+                    />
+                    <p className="text-[11px] text-slate-400">
+                      {isBn
+                        ? 'গুগল অ্যাডসেন্স অ্যাকাউন্ট অনুমোদন পাওয়ার পর আপনার পাবলিশার আইডিটি এখানে পেস্ট করবেন।'
+                        : 'Paste your Publisher ID here after Google AdSense approval.'}
+                    </p>
+                  </div>
+
+                  {/* Options */}
+                  <div className="space-y-3">
+                    <label className="font-semibold text-slate-300 block">
+                      {isBn ? 'অন্যান্য অপশন:' : 'Additional Options:'}
+                    </label>
+                    <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={data.ads.google_adsense?.auto_ads ?? false}
+                        onChange={(e) =>
+                          onUpdateData((prev) => ({
+                            ...prev,
+                            ads: {
+                              ...prev.ads,
+                              google_adsense: {
+                                ...prev.ads.google_adsense!,
+                                auto_ads: e.target.checked
+                              }
+                            }
+                          }))
+                        }
+                        className="rounded text-sky-500"
+                      />
+                      <span>{isBn ? 'অটো অ্যাডস (Auto Ads Script)' : 'Auto Ads Script'}</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={data.ads.google_adsense?.test_mode ?? true}
+                        onChange={(e) =>
+                          onUpdateData((prev) => ({
+                            ...prev,
+                            ads: {
+                              ...prev.ads,
+                              google_adsense: {
+                                ...prev.ads.google_adsense!,
+                                test_mode: e.target.checked
+                              }
+                            }
+                          }))
+                        }
+                        className="rounded text-sky-500"
+                      />
+                      <span>
+                        {isBn ? 'টেস্ট / প্রিভিউ মোড (প্লেসহোল্ডার প্রদর্শন)' : 'Test / Preview Mode'}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Google AdSense Guidance Banner */}
+                <div className="bg-sky-950/40 border border-sky-800/60 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-sky-200">
+                  <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-bold text-white block">
+                      {isBn ? 'কীভাবে গুগল অ্যাড চালু করবেন?' : 'How to activate Google AdSense?'}
+                    </span>
+                    <p className="text-[11px] text-sky-200/90 leading-relaxed">
+                      {isBn ? (
+                        <>
+                          ১. আপনার ডোমেইন দিয়ে Google AdSense-এ আবেদন করুন (আমাদের সাইটে প্রাইভেসি পলিসি, শর্তাবলি ও কন্টাক্ট পেজ যুক্ত থাকায় আবেদন দ্রুত অনুমোদিত হবে)।
+                          <br />
+                          ২. অনুমোদন পেলে আপনার <strong>পাবলিশার ক্লায়েন্ট আইডি</strong> উপরে বসান এবং নিচের সেকশনগুলো থেকে{' '}
+                          <strong>&apos;গুগল অ্যাডসেন্স&apos;</strong> সিলেক্ট করে স্লট আইডি দিয়ে দিন।
+                        </>
+                      ) : (
+                        <>
+                          1. Apply to Google AdSense using your domain (Privacy Policy, Terms, and Contact pages are already integrated).
+                          <br />
+                          2. Once approved, enter your <strong>Publisher Client ID</strong> above and select{' '}
+                          <strong>Google AdSense</strong> on any slot below with its Slot ID.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. ALL BANNER SLOTS SECTION */}
+              <div>
+                <h3 className="text-base font-bold text-white mb-3 flex items-center justify-between flex-wrap gap-2">
+                  <span>
+                    {isBn
+                      ? 'বিজ্ঞাপন সেকশন ও স্লটসমূহ (Banner, Sidebar & Slide-Up Ad Slots)'
+                      : 'Ad Placements & Slots (Banner, Sidebar & Slide-Up)'}
+                  </span>
+                  <span className="text-xs text-slate-400 font-normal">
+                    {isBn ? 'মোট ১৩টি ভিজ্যুয়াল ও পোর্টাল অ্যাড সেকশন' : '13 Visual & Portal Ad Placements'}
+                  </span>
+                </h3>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {[
+                    {
+                      key: 'banner_728' as const,
+                      titleBn: '১. হেডার ব্যানার (Header Top)',
+                      titleEn: '1. Header Top Banner',
+                      sizeLabel: isBn ? '728x90 বা রেসপনসিভ' : '728x90 / Responsive',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'সাইটের মূল হেডারের ঠিক ডানপাশে বা ওপরে প্রদর্শিত হয়।',
+                      descEn: 'Displayed beside or above the main portal header.'
+                    },
+                    {
+                      key: 'sidebar_300' as const,
+                      titleBn: '২. সাইডবার ব্যানার ১ (Main Sidebar Top)',
+                      titleEn: '2. Main Sidebar Banner 1',
+                      sizeLabel: isBn ? '300x250 বর্গাকার' : '300x250 Rectangle',
+                      defaultAdsterraFormat: '300x250' as const,
+                      descBn: 'মেইন সাইডবারে জনপ্রিয় সংবাদের ঠিক নিচে প্রদর্শিত হয়।',
+                      descEn: 'Displayed below Popular Stories in the main sidebar.'
+                    },
+                    {
+                      key: 'in_article' as const,
+                      titleBn: '৩. খবরের ভেতরের মাঝখানে (In-Article Middle)',
+                      titleEn: '3. In-Article Middle Banner',
+                      sizeLabel: isBn ? '728x90 বা ফ্লুইড' : '728x90 / Fluid',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'প্রতিটি সংবাদের মূল প্রতিবেদনের মাঝখানে প্রদর্শিত হয়।',
+                      descEn: 'Displayed inside the body of full article pages.'
+                    },
+                    {
+                      key: 'home_middle' as const,
+                      titleBn: '৪. হোমপেজ সেকশন ব্যানার (Between Sections)',
+                      titleEn: '4. Homepage Middle Banner',
+                      sizeLabel: isBn ? '970x90 বা 728x90' : '970x90 / 728x90',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'হোমপেজের মূল সংবাদ গ্রিড এবং ব্যবসা ডিরেক্টরির মধ্যবর্তী স্থানে প্রদর্শিত হয়।',
+                      descEn: 'Displayed between the Latest News grid and Business Directory.'
+                    },
+                    {
+                      key: 'local_info_top' as const,
+                      titleBn: '৫. নাগরিক সেবা ব্যানার (Civic Info Hub)',
+                      titleEn: '5. Civic Info Hub Banner',
+                      sizeLabel: isBn ? '728x90 বা রেসপনসিভ' : '728x90 / Responsive',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'নাগরিক সেবা কেন্দ্রের ঠিক ওপরে স্পন্সর বা অ্যাড প্রদর্শিত হয়।',
+                      descEn: 'Displayed directly above the Local Info Hub.'
+                    },
+                    {
+                      key: 'footer_banner' as const,
+                      titleBn: '৬. ফুটার ব্যানার (Footer Top)',
+                      titleEn: '6. Footer Top Banner',
+                      sizeLabel: isBn ? '728x90 বা 970x90' : '728x90 / 970x90',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'ফুটারের ঠিক ওপরে পুরো প্রস্থ জুড়ে প্রদর্শিত হয়।',
+                      descEn: 'Full-width banner placed right above the site footer.'
+                    },
+                    {
+                      key: 'sidebar_secondary' as const,
+                      titleBn: '৭. সাইডবার ব্যানার ২ (Main Sidebar Bottom)',
+                      titleEn: '7. Main Sidebar Banner 2',
+                      sizeLabel: '300x250 / 300x600',
+                      defaultAdsterraFormat: '300x250' as const,
+                      descBn: 'মেইন সাইডবারের নিচের অংশে দ্বিতীয় সাইডবার বিজ্ঞাপন হিসেবে প্রদর্শিত হয়।',
+                      descEn: 'Secondary banner in the lower half of the main sidebar.'
+                    },
+                    {
+                      key: 'portal_left_sidebar' as const,
+                      titleBn: '৮. পোর্টাল বাম সাইডবার (Portal Left Rail)',
+                      titleEn: '8. Portal Left Skyscraper Rail',
+                      sizeLabel: isBn ? '160x600 স্কাইস্ক্র্যাপার' : '160x600 Skyscraper',
+                      defaultAdsterraFormat: '160x600' as const,
+                      descBn: 'পোর্টালের বাম পাশে (ডেস্কটপে ফ্লোটিং লেফট সাইডবার) প্রদর্শিত হয়।',
+                      descEn: 'Floating left rail displayed on wide desktop viewports.'
+                    },
+                    {
+                      key: 'portal_right_sidebar' as const,
+                      titleBn: '৯. পোর্টাল ডান সাইডবার (Portal Right Rail)',
+                      titleEn: '9. Portal Right Skyscraper Rail',
+                      sizeLabel: isBn ? '160x600 স্কাইস্ক্র্যাপার' : '160x600 Skyscraper',
+                      defaultAdsterraFormat: '160x600' as const,
+                      descBn: 'পোর্টালের ডান পাশে (ডেস্কটপে ফ্লোটিং রাইট সাইডবার) প্রদর্শিত হয়।',
+                      descEn: 'Floating right rail displayed on wide desktop viewports.'
+                    },
+                    {
+                      key: 'news_grid_middle' as const,
+                      titleBn: '১০. খবরের তালিকার মাঝখানে (In-Feed News Grid)',
+                      titleEn: '10. In-Feed News Grid Banner',
+                      sizeLabel: isBn ? '728x90 ইন-ফিড' : '728x90 In-Feed',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'হোমপেজের সাম্প্রতিক খবরের কার্ডগুলোর মাঝখানে মাঝখানে প্রদর্শিত হয়।',
+                      descEn: 'Inserted mid-feed between recent news story cards.'
+                    },
+                    {
+                      key: 'featured_bottom' as const,
+                      titleBn: '১১. প্রধান খবরের নিচে ব্যানার (Below Featured)',
+                      titleEn: '11. Below Featured News Banner',
+                      sizeLabel: isBn ? '970x90 বা 728x90' : '970x90 / 728x90',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'শীর্ষ খবরের ঠিক নিচে এবং নাগরিক সেবা কেন্দ্রের আগে প্রদর্শিত হয়।',
+                      descEn: 'Displayed below Top Headlines before the Civic Info Hub.'
+                    },
+                    {
+                      key: 'article_bottom' as const,
+                      titleBn: '১২. খবরের শেষের ব্যানার (Article Bottom)',
+                      titleEn: '12. Article Bottom Banner',
+                      sizeLabel: isBn ? '728x90 বা ফ্লুইড' : '728x90 / Fluid',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'সংবাদের উৎস বক্সের নিচে ও সম্পর্কিত খবরের আগে প্রদর্শিত হয়।',
+                      descEn: 'Displayed below the article source box before related stories.'
+                    },
+                    {
+                      key: 'bottom_sticky' as const,
+                      titleBn: '১৩. নিচে থেকে আপ হওয়া স্লাইড-আপ অ্যাড (Bottom Sticky)',
+                      titleEn: '13. Bottom Slide-Up Sticky Ad',
+                      sizeLabel: '728x90 / 320x50',
+                      defaultAdsterraFormat: '728x90' as const,
+                      descBn: 'স্ক্রিনের নিচ থেকে স্লাইড হয়ে ওপরে ওঠে (বন্ধ করার বাটনসহ)।',
+                      descEn: 'Dismissible sticky ad bar sliding up from the bottom edge.'
+                    }
+                  ].map((slotInfo) => {
+                    const slotData = data.ads[slotInfo.key] || {
+                      enabled: false,
+                      ad_provider: 'local',
+                      code: '',
+                      google_slot_id: '',
+                      google_ad_format: 'horizontal',
+                      adsterra_format: slotInfo.defaultAdsterraFormat
+                    };
+                    const provider = slotData.ad_provider || (slotData.google_slot_id ? 'google_adsense' : 'local');
+
+                    const updateSlot = (partial: any) => {
+                      onUpdateData((prev) => ({
+                        ...prev,
+                        ads: {
+                          ...prev.ads,
+                          [slotInfo.key]: {
+                            ...(prev.ads[slotInfo.key] || {}),
+                            ...partial
+                          }
+                        }
+                      }));
+                    };
+
+                    return (
+                      <div
+                        key={slotInfo.key}
+                        className={`bg-slate-800 rounded-xl border p-4 sm:p-5 text-xs transition duration-200 flex flex-col justify-between ${
+                          slotData.enabled ? 'border-slate-650 shadow-md' : 'border-slate-700/60 opacity-80'
+                        }`}
+                      >
+                        <div className="space-y-3.5">
+                          {/* Card Header with Toggle */}
+                          <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-700/80">
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="font-bold text-sm text-white">
+                                  {isBn ? slotInfo.titleBn : slotInfo.titleEn}
+                                </h4>
+                                <span className="text-[10px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded font-mono">
+                                  {slotInfo.sizeLabel}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                {isBn ? slotInfo.descBn : slotInfo.descEn}
+                              </p>
+                            </div>
+
+                            <label className="flex items-center gap-1.5 cursor-pointer shrink-0">
+                              <input
+                                type="checkbox"
+                                checked={slotData.enabled}
+                                onChange={(e) => updateSlot({ enabled: e.target.checked })}
+                                className="w-4 h-4 text-sky-500 rounded cursor-pointer"
+                              />
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  slotData.enabled ? 'text-emerald-400' : 'text-slate-500'
+                                }`}
+                              >
+                                {slotData.enabled
+                                  ? isBn
+                                    ? 'চালু'
+                                    : 'Active'
+                                  : isBn
+                                  ? 'বন্ধ'
+                                  : 'Off'}
+                              </span>
+                            </label>
+                          </div>
+
+                          {/* Provider Selector Tabs */}
+                          <div>
+                            <label className="text-slate-400 font-semibold block mb-1.5">
+                              {isBn ? 'বিজ্ঞাপনের ধরন নির্বাচন করুন:' : 'Select Ad Provider:'}
+                            </label>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-700/80">
+                              <button
+                                type="button"
+                                onClick={() => updateSlot({ ad_provider: 'local' })}
+                                className={`py-1.5 px-2 rounded font-semibold text-[11px] transition text-center cursor-pointer ${
+                                  provider === 'local'
+                                    ? 'bg-sky-600 text-white shadow-xs'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {isBn ? '🔹 লোকাল স্পন্সর' : '🔹 Local Sponsor'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateSlot({ ad_provider: 'google_adsense' })}
+                                className={`py-1.5 px-2 rounded font-semibold text-[11px] transition text-center cursor-pointer ${
+                                  provider === 'google_adsense'
+                                    ? 'bg-emerald-600 text-white shadow-xs'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {isBn ? '🟢 গুগল অ্যাডস' : '🟢 Google Ads'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSlot({
+                                    ad_provider: 'adsterra',
+                                    adsterra_format: slotData.adsterra_format || slotInfo.defaultAdsterraFormat
+                                  })
+                                }
+                                className={`py-1.5 px-2 rounded font-semibold text-[11px] transition text-center cursor-pointer ${
+                                  provider === 'adsterra'
+                                    ? 'bg-purple-600 text-white shadow-xs'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {isBn ? '🟣 অ্যাডস্টেরা' : '🟣 Adsterra'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateSlot({ ad_provider: 'custom_script' })}
+                                className={`py-1.5 px-2 rounded font-semibold text-[11px] transition text-center cursor-pointer ${
+                                  provider === 'custom_script'
+                                    ? 'bg-amber-600 text-white shadow-xs'
+                                    : 'text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {isBn ? '🔶 কাস্টম কোড' : '🔶 Custom Code'}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* OPTION 1: GOOGLE ADSENSE DETAILS */}
+                          {provider === 'google_adsense' && (
+                            <div className="space-y-3 bg-slate-900/60 p-3 rounded-lg border border-emerald-500/30">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-emerald-400 font-bold flex items-center gap-1">
+                                  <Sparkles className="w-3 h-3" />
+                                  Google AdSense Slot Configuration
+                                </span>
+                                <span className="text-slate-400">
+                                  {data.ads.google_adsense?.client_id
+                                    ? `ID: ${data.ads.google_adsense.client_id.slice(0, 10)}...`
+                                    : isBn
+                                    ? '⚠️ উপরে ক্লায়েন্ট আইডি দিন'
+                                    : '⚠️ Set Client ID above'}
+                                </span>
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn ? 'গুগল অ্যাড স্লট আইডি (Slot ID):' : 'Google Ad Slot ID:'}
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder={isBn ? 'যেমন: 8923412567' : 'e.g. 8923412567'}
+                                  value={slotData.google_slot_id || ''}
+                                  onChange={(e) => updateSlot({ google_slot_id: e.target.value.trim() })}
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white font-mono text-xs focus:border-emerald-500 focus:outline-hidden"
+                                />
+                                <p className="text-[10px] text-slate-500 mt-1">
+                                  {isBn
+                                    ? 'আপনার Google AdSense ড্যাশবোর্ডে অ্যাড ইউনিট তৈরি করে তার Slot ID-টি দিন।'
+                                    : 'Create an ad unit in Google AdSense and enter its Slot ID.'}
+                                </p>
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn ? 'অ্যাড ফরম্যাট (Ad Format):' : 'Ad Format:'}
+                                </label>
+                                <select
+                                  value={slotData.google_ad_format || 'auto'}
+                                  onChange={(e) => updateSlot({ google_ad_format: e.target.value as any })}
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-xs"
+                                >
+                                  <option value="auto">
+                                    {isBn ? 'Auto Responsive (রেসপনসিভ - সব ডিভাইসের জন্য)' : 'Auto Responsive'}
+                                  </option>
+                                  <option value="horizontal">
+                                    {isBn ? 'Horizontal (অনুভূমিক ব্যানার 728x90)' : 'Horizontal Banner (728x90)'}
+                                  </option>
+                                  <option value="rectangle">
+                                    {isBn ? 'Rectangle (বর্গাকার ব্যানার 300x250)' : 'Rectangle Banner (300x250)'}
+                                  </option>
+                                  <option value="vertical">
+                                    {isBn ? 'Vertical (লম্বা সাইডবার 160x600)' : 'Vertical Skyscraper (160x600)'}
+                                  </option>
+                                </select>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* OPTION 2: ADSTERRA DETAILS */}
+                          {provider === 'adsterra' && (
+                            <div className="space-y-3 bg-slate-900/60 p-3 rounded-lg border border-purple-500/40">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-purple-400 font-bold flex items-center gap-1">
+                                  <Zap className="w-3.5 h-3.5" />
+                                  Adsterra Banner / Script Configuration
+                                </span>
+                                <span className="text-[10px] bg-purple-950/90 text-purple-300 px-1.5 py-0.5 rounded font-mono border border-purple-700/50">
+                                  {slotData.adsterra_format || slotInfo.defaultAdsterraFormat}
+                                </span>
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn ? 'Adsterra অ্যাড ফরম্যাট (Format):' : 'Adsterra Ad Format:'}
+                                </label>
+                                <select
+                                  value={slotData.adsterra_format || slotInfo.defaultAdsterraFormat}
+                                  onChange={(e) => updateSlot({ adsterra_format: e.target.value as any })}
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-xs focus:border-purple-500 focus:outline-hidden"
+                                >
+                                  <option value="728x90">Banner 728x90 (Leaderboard)</option>
+                                  <option value="300x250">Banner 300x250 (Medium Rectangle)</option>
+                                  <option value="160x600">Banner 160x600 (Sidebar Skyscraper)</option>
+                                  <option value="320x50">Banner 320x50 (Mobile / Sticky Bottom)</option>
+                                  <option value="468x60">Banner 468x60 (Full Banner)</option>
+                                  <option value="native">Native Banner</option>
+                                  <option value="direct_link">Direct Link</option>
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1 flex items-center justify-between">
+                                  <span>
+                                    {isBn
+                                      ? 'Adsterra ব্যানার / স্ক্রিপ্ট কোড (<script>):'
+                                      : 'Adsterra Banner / Script Code (<script>):'}
+                                  </span>
+                                  <span className="text-[10px] text-purple-400 font-mono">atOptions / invoke.js</span>
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  placeholder={'<script type="text/javascript">\n  atOptions = { ... };\n</script>\n<script src="...invoke.js"></script>'}
+                                  value={slotData.code || ''}
+                                  onChange={(e) => updateSlot({ code: e.target.value })}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white font-mono text-xs focus:border-purple-500 focus:outline-hidden"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn
+                                    ? 'অথবা Adsterra Direct Link URL (ঐচ্ছিক):'
+                                    : 'Or Adsterra Direct Link URL (Optional):'}
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="https://www.highrevenuegate.com/..."
+                                  value={slotData.adsterra_direct_link || ''}
+                                  onChange={(e) => updateSlot({ adsterra_direct_link: e.target.value.trim() })}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white font-mono text-xs focus:border-purple-500 focus:outline-hidden"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* OPTION 3: LOCAL SPONSOR DETAILS */}
+                          {provider === 'local' && (
+                            <div className="space-y-2.5 bg-slate-900/40 p-3 rounded-lg border border-slate-700/60">
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn
+                                    ? 'স্পন্সর প্রতিষ্ঠানের নাম / শিরোনাম:'
+                                    : 'Sponsor Organization / Title:'}
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder={
+                                    isBn
+                                      ? 'যেমন: সিটি ডায়াগনস্টিক সেন্টার - বিশেষ ২০% ছাড়'
+                                      : 'e.g. City Diagnostic Center - 20% Off'
+                                  }
+                                  value={slotData.local_sponsor?.title || ''}
+                                  onChange={(e) =>
+                                    updateSlot({
+                                      local_sponsor: {
+                                        ...(slotData.local_sponsor || { link: '', start_date: '', end_date: '' }),
+                                        title: e.target.value,
+                                        image_url: slotData.local_sponsor?.image_url || ''
+                                      }
+                                    })
+                                  }
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn ? 'ব্যানার ইমেজ লিংক (Image URL):' : 'Banner Image URL:'}
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="https://images.unsplash.com/..."
+                                  value={slotData.local_sponsor?.image_url || ''}
+                                  onChange={(e) =>
+                                    updateSlot({
+                                      local_sponsor: {
+                                        ...(slotData.local_sponsor || { title: '', start_date: '', end_date: '' }),
+                                        image_url: e.target.value,
+                                        link: slotData.local_sponsor?.link || ''
+                                      }
+                                    })
+                                  }
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-slate-400 block mb-1">
+                                  {isBn ? 'ক্লিক গন্তব্য লিংক (Destination Link):' : 'Destination Link:'}
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder={
+                                    isBn
+                                      ? 'https://facebook.com/mybusiness বা ওয়েবসাইট লিংক'
+                                      : 'https://facebook.com/mybusiness or website URL'
+                                  }
+                                  value={slotData.local_sponsor?.link || ''}
+                                  onChange={(e) =>
+                                    updateSlot({
+                                      local_sponsor: {
+                                        ...(slotData.local_sponsor || { title: '', image_url: '', start_date: '', end_date: '' }),
+                                        link: e.target.value
+                                      }
+                                    })
+                                  }
+                                  className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-xs"
+                                />
+                              </div>
+
+                              {/* Live Image Preview */}
+                              {slotData.local_sponsor?.image_url && (
+                                <div className="mt-2 pt-2 border-t border-slate-800 flex items-center gap-3">
+                                  <img
+                                    src={slotData.local_sponsor.image_url}
+                                    alt="Preview"
+                                    className="w-16 h-10 object-cover rounded border border-slate-700 shrink-0"
+                                  />
+                                  <div className="truncate text-[11px] text-slate-300">
+                                    <span className="text-slate-500 block text-[10px]">
+                                      {isBn ? 'লাইভ প্রিভিউ:' : 'Live Preview:'}
+                                    </span>
+                                    {slotData.local_sponsor.title || (isBn ? 'শিরোনাম নেই' : 'Untitled')}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* OPTION 4: CUSTOM CODE */}
+                          {provider === 'custom_script' && (
+                            <div className="space-y-2 bg-slate-900/60 p-3 rounded-lg border border-amber-500/30">
+                              <label className="text-slate-400 block mb-1 flex items-center justify-between">
+                                <span>
+                                  {isBn ? 'কাস্টম HTML / JavaScript স্ক্রিপ্ট কোড:' : 'Custom HTML / JS Script Code:'}
+                                </span>
+                                <span className="text-[10px] text-amber-400 font-mono">&lt;script&gt; / &lt;ins&gt;</span>
+                              </label>
+                              <textarea
+                                rows={3}
+                                placeholder={
+                                  isBn
+                                    ? '<!-- Ezoic, PropellerAds বা অন্য যেকোনো কাস্টম HTML/JS কোড এখানে পেস্ট করুন -->'
+                                    : '<!-- Paste Ezoic, PropellerAds or custom HTML/JS ad code here -->'
+                                }
+                                value={slotData.code || ''}
+                                onChange={(e) => updateSlot({ code: e.target.value })}
+                                className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white font-mono text-xs focus:border-amber-500 focus:outline-hidden"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. ADSTERRA POPUNDER, SOCIAL BAR & NATIVE FLOATING ADS */}
+              <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-4">
+                <h3 className="font-bold text-base text-white flex items-center gap-2">
+                  <Code className="w-4 h-4 text-purple-400" />
+                  <span>
+                    {isBn
+                      ? 'Adsterra ফ্লোটিং, পপ-আন্ডার ও নেটিভ স্ক্রিপ্টস'
+                      : 'Adsterra Floating, Popunder & Native Scripts'}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {isBn
+                    ? 'Adsterra-এর Popunder, Social Bar (ভাসমান বিজ্ঞাপন) এবং Native Banner কোড এখানে পেস্ট করে সরাসরি চালু/বন্ধ করতে পারবেন।'
+                    : 'Paste Adsterra Popunder, Social Bar, and Native Banner scripts below to toggle them on/off.'}
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                  {/* Popunder Slot */}
+                  <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-700/80 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-sm">
+                        {isBn ? 'Adsterra Popunder স্ক্রিপ্ট' : 'Adsterra Popunder Script'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={data.ads.popunder?.enabled || false}
+                        onChange={(e) =>
+                          onUpdateData((prev) => ({
+                            ...prev,
+                            ads: {
+                              ...prev.ads,
+                              popunder: {
+                                ...prev.ads.popunder,
+                                enabled: e.target.checked
+                              }
+                            }
+                          }))
+                        }
+                        className="w-4 h-4 text-sky-500 rounded cursor-pointer"
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={data.ads.popunder?.code || ''}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          ads: {
+                            ...prev.ads,
+                            popunder: {
+                              ...prev.ads.popunder,
+                              code: e.target.value
+                            }
+                          }
+                        }))
+                      }
+                      placeholder="<!-- Popunder script code here -->"
+                      className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white font-mono text-xs focus:border-purple-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  {/* Social Bar Slot */}
+                  <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-700/80 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-sm">
+                        {isBn ? 'Adsterra Social Bar স্ক্রিপ্ট' : 'Adsterra Social Bar Script'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={data.ads.social_bar?.enabled || false}
+                        onChange={(e) =>
+                          onUpdateData((prev) => ({
+                            ...prev,
+                            ads: {
+                              ...prev.ads,
+                              social_bar: {
+                                ...prev.ads.social_bar,
+                                enabled: e.target.checked
+                              }
+                            }
+                          }))
+                        }
+                        className="w-4 h-4 text-sky-500 rounded cursor-pointer"
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={data.ads.social_bar?.code || ''}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          ads: {
+                            ...prev.ads,
+                            social_bar: {
+                              ...prev.ads.social_bar,
+                              code: e.target.value
+                            }
+                          }
+                        }))
+                      }
+                      placeholder="<!-- Social bar script code here -->"
+                      className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white font-mono text-xs focus:border-purple-500 focus:outline-hidden"
+                    />
+                  </div>
+
+                  {/* Native Banner Slot */}
+                  <div className="bg-slate-900/70 p-4 rounded-xl border border-slate-700/80 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white text-sm">Adsterra Native Banner</span>
+                      <input
+                        type="checkbox"
+                        checked={data.ads.native_banner?.enabled || false}
+                        onChange={(e) =>
+                          onUpdateData((prev) => ({
+                            ...prev,
+                            ads: {
+                              ...prev.ads,
+                              native_banner: {
+                                ...prev.ads.native_banner,
+                                ad_provider: 'adsterra',
+                                enabled: e.target.checked
+                              }
+                            }
+                          }))
+                        }
+                        className="w-4 h-4 text-sky-500 rounded cursor-pointer"
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={data.ads.native_banner?.code || ''}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          ads: {
+                            ...prev.ads,
+                            native_banner: {
+                              ...prev.ads.native_banner,
+                              ad_provider: 'adsterra',
+                              code: e.target.value
+                            }
+                          }
+                        }))
+                      }
+                      placeholder="<!-- Native banner script & container div -->"
+                      className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white font-mono text-xs focus:border-purple-500 focus:outline-hidden"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 5B. AD PROPOSALS & INQUIRIES INBOX */}
+          {canAccess('ad_proposals') && activeTab === 'ad_proposals' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+                <div>
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <Inbox className="w-5 h-5 text-amber-400" />
+                    <span>{isBn ? 'বিজ্ঞাপন আবেদন ও প্রস্তাবসমূহ (Ad Proposals)' : 'Ad Proposals & Booking Inquiries'}</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {isBn
+                      ? 'সাইটের “বিজ্ঞাপন দিন” ফর্ম থেকে পাঠানো সকল বিজ্ঞাপন প্রস্তাব ও বুকিং অনুরোধ এখানে সংরক্ষিত থাকে'
+                      : 'All ad proposals and slot booking requests submitted from the portal are listed here'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ads')}
+                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  {isBn ? '← অ্যাড স্লট ম্যানেজারে ফিরুন' : '← Back to Ad Slot Manager'}
+                </button>
+              </div>
+
+              {/* Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {[
+                  { id: 'all' as const, label: isBn ? `সকল (${fmt(adminAdProposals.length)})` : `All (${fmt(adminAdProposals.length)})` },
+                  { id: 'pending' as const, label: isBn ? `অপেক্ষমাণ (${fmt(adminAdProposals.filter((p) => p.status === 'pending').length)})` : `Pending (${fmt(adminAdProposals.filter((p) => p.status === 'pending').length)})` },
+                  { id: 'contacted' as const, label: isBn ? `যোগাযোগ হয়েছে (${fmt(adminAdProposals.filter((p) => p.status === 'contacted').length)})` : `Contacted (${fmt(adminAdProposals.filter((p) => p.status === 'contacted').length)})` },
+                  { id: 'approved' as const, label: isBn ? `অনুমোদিত (${fmt(adminAdProposals.filter((p) => p.status === 'approved').length)})` : `Approved (${fmt(adminAdProposals.filter((p) => p.status === 'approved').length)})` },
+                  { id: 'rejected' as const, label: isBn ? `বাতিল (${fmt(adminAdProposals.filter((p) => p.status === 'rejected').length)})` : `Rejected (${fmt(adminAdProposals.filter((p) => p.status === 'rejected').length)})` }
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setAdProposalFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                      adProposalFilter === f.id
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Proposals List */}
+              {adminAdProposals.filter((p) => adProposalFilter === 'all' || p.status === adProposalFilter).length === 0 ? (
+                <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-10 text-center space-y-2">
+                  <Inbox className="w-10 h-10 text-slate-500 mx-auto" />
+                  <div className="text-sm font-bold text-slate-300">
+                    {isBn ? 'কোনো বিজ্ঞাপন প্রস্তাব পাওয়া যায়নি' : 'No ad proposals found'}
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'পোর্টালের “বিজ্ঞাপন দিন” ফর্ম থেকে কেউ নতুন আবেদন করলে তা এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।'
+                      : 'New inquiries submitted from the portal "Advertise With Us" form will automatically appear here.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {adminAdProposals
+                    .filter((p) => adProposalFilter === 'all' || p.status === adProposalFilter)
+                    .map((prop) => {
+                      const statusConfig = {
+                        pending: { label: isBn ? 'অপেক্ষমাণ' : 'Pending', cls: 'bg-amber-900/80 text-amber-200 border border-amber-500/40' },
+                        contacted: { label: isBn ? 'যোগাযোগ হয়েছে' : 'Contacted', cls: 'bg-sky-900/80 text-sky-200 border border-sky-500/40' },
+                        approved: { label: isBn ? 'অনুমোদিত' : 'Approved', cls: 'bg-emerald-900/80 text-emerald-200 border border-emerald-500/40' },
+                        rejected: { label: isBn ? 'বাতিল' : 'Rejected', cls: 'bg-red-900/80 text-red-200 border border-red-500/40' }
+                      }[prop.status];
+
+                      return (
+                        <div
+                          key={prop.id}
+                          className="p-4 sm:p-5 bg-slate-800 rounded-xl border border-slate-700 text-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm text-white">{prop.advertiser_name}</span>
+                              <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${statusConfig.cls}`}>
+                                {statusConfig.label}
+                              </span>
+                              <span className="text-[10px] bg-slate-900 text-sky-300 border border-slate-700 px-2 py-0.5 rounded font-semibold">
+                                {getAdTypeLabel(prop.ad_type)}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-4 text-slate-300">
+                              <a
+                                href={`tel:${prop.phone}`}
+                                className="flex items-center gap-1.5 text-emerald-400 hover:underline font-semibold"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>{prop.phone}</span>
+                              </a>
+                              <span className="flex items-center gap-1 text-slate-400">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>{new Date(prop.created_at).toLocaleString(isBn ? 'bn-BD' : 'en-US')}</span>
+                              </span>
+                            </div>
+
+                            {prop.notes && (
+                              <p className="text-slate-300 bg-slate-900/70 border border-slate-700/80 rounded-lg p-2.5 mt-1">
+                                <span className="text-slate-400 font-semibold">
+                                  {isBn ? 'নোট/বিস্তারিত: ' : 'Notes / Details: '}
+                                </span>
+                                {prop.notes}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {prop.status !== 'contacted' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateAdProposalStatus(prop.id, 'contacted')}
+                                className="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                              >
+                                {isBn ? 'যোগাযোগ হয়েছে' : 'Mark Contacted'}
+                              </button>
+                            )}
+                            {prop.status !== 'approved' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateAdProposalStatus(prop.id, 'approved')}
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                              >
+                                {isBn ? 'অনুমোদন' : 'Approve'}
+                              </button>
+                            )}
+                            {prop.status !== 'rejected' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateAdProposalStatus(prop.id, 'rejected')}
+                                className="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                              >
+                                {isBn ? 'বাতিল' : 'Reject'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAdProposal(prop.id)}
+                              className="bg-red-600 hover:bg-red-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{isBn ? 'ডিলিট' : 'Delete'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 5C. COMMUNITY REQUESTS PORTAL (CATEGORY-WISE APPROVE / REJECT) */}
+          {canAccess('community_requests') && activeTab === 'community_requests' && (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+                <div>
+                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                    <ClipboardList className="w-5 h-5 text-emerald-400" />
+                    <span>
+                      {isBn
+                        ? 'কমিউনিটি রিকোয়েস্ট পোর্টাল (ক্যাটাগরি অনুযায়ী অনুমোদন/রিজেক্ট)'
+                        : 'Community Requests Portal (Category Moderation)'}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {isBn
+                      ? 'ওয়েবসাইট থেকে ভিজিটরদের পাঠানো রক্তদাতা, হারানো-পাওয়া, বাসা ভাড়া, জমি, সার্ভিস ও পেইড প্রমোশনের রিকোয়েস্ট এখানে ক্যাটাগরি অনুযায়ী দেখতে ও যাচাই করতে পারবেন'
+                      : 'Review and approve/reject visitor submissions for blood donors, lost & found, rentals, services, and paid promotions'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 text-xs">
+                  <span className="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-full font-bold">
+                    {isBn ? `অপেক্ষমাণ: ${fmt(pendingCommunityRequests)}` : `Pending: ${fmt(pendingCommunityRequests)}`}
+                  </span>
+                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-full font-bold">
+                    {isBn
+                      ? `প্রকাশিত: ${fmt(adminCommunityRequests.filter((r) => r.status === 'approved').length)}`
+                      : `Published: ${fmt(adminCommunityRequests.filter((r) => r.status === 'approved').length)}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Category-wise Summary Cards Grid */}
+              <div>
+                <div className="text-xs font-bold text-slate-300 mb-2.5">
+                  {isBn ? 'ক্যাটাগরি অনুযায়ী রিকোয়েস্ট বাছাই করুন:' : 'Filter Requests by Category:'}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 text-xs">
+                  {/* All Categories Card */}
+                  <button
+                    type="button"
+                    onClick={() => setReqCatFilter('all')}
+                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 ${
+                      reqCatFilter === 'all'
+                        ? 'bg-sky-600/25 border-sky-400 text-white ring-1 ring-sky-400'
+                        : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold">{isBn ? 'সকল ক্যাটাগরি' : 'All Categories'}</span>
+                      <span className="text-sm font-black text-sky-300">{fmt(adminCommunityRequests.length)}</span>
+                    </div>
+                    <div className="text-[10px] text-amber-300 font-semibold">
+                      {isBn ? `অপেক্ষমাণ: ${fmt(pendingCommunityRequests)}` : `Pending: ${fmt(pendingCommunityRequests)}`}
+                    </div>
+                  </button>
+
+                  {COMMUNITY_REQUEST_CATEGORIES.map((cat) => {
+                    const catItems = adminCommunityRequests.filter((r) => r.category === cat.id);
+                    const catPending = catItems.filter((r) => r.status === 'pending').length;
+                    const isSelected = reqCatFilter === cat.id;
+
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setReqCatFilter(cat.id)}
+                        className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 ${
+                          isSelected
+                            ? 'bg-emerald-600/25 border-emerald-400 text-white ring-1 ring-emerald-400'
+                            : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="flex items-center gap-1.5 font-bold truncate">
+                            {renderCommunityCategoryIcon(cat.id, 'w-3.5 h-3.5 shrink-0')}
+                            <span className="truncate">{isBn ? cat.label_bn : cat.label_en}</span>
+                          </span>
+                          <span className="text-sm font-black text-white shrink-0">{fmt(catItems.length)}</span>
+                        </div>
+                        <div className={`text-[10px] font-semibold ${catPending > 0 ? 'text-rose-400' : 'text-slate-400'}`}>
+                          {isBn ? `অপেক্ষমাণ: ${fmt(catPending)}` : `Pending: ${fmt(catPending)}`}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Status Filter Pills */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {[
+                  { id: 'all' as const, label: isBn ? 'সকল স্ট্যাটাস' : 'All Statuses' },
+                  { id: 'pending' as const, label: isBn ? 'অপেক্ষমাণ (Pending)' : 'Pending' },
+                  { id: 'approved' as const, label: isBn ? 'অনুমোদিত / সাইটে প্রকাশিত (Approved)' : 'Approved / Published' },
+                  { id: 'rejected' as const, label: isBn ? 'রিজেক্টেড / বাতিল (Rejected)' : 'Rejected' }
+                ].map((sf) => {
+                  const countForStatus = adminCommunityRequests.filter(
+                    (r) =>
+                      (reqCatFilter === 'all' || r.category === reqCatFilter) &&
+                      (sf.id === 'all' || r.status === sf.id)
+                  ).length;
+                  return (
+                    <button
+                      key={sf.id}
+                      type="button"
+                      onClick={() => setReqStatusFilter(sf.id)}
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                        reqStatusFilter === sf.id
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
+                      }`}
+                    >
+                      {sf.label} ({fmt(countForStatus)})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Filtered Requests List */}
+              {(() => {
+                const visibleReqs = adminCommunityRequests.filter(
+                  (r) =>
+                    (reqCatFilter === 'all' || r.category === reqCatFilter) &&
+                    (reqStatusFilter === 'all' || r.status === reqStatusFilter)
+                );
+
+                if (visibleReqs.length === 0) {
+                  return (
+                    <div className="bg-slate-800/60 border border-slate-700 rounded-2xl p-10 text-center space-y-2">
+                      <ClipboardList className="w-10 h-10 text-slate-500 mx-auto" />
+                      <div className="text-sm font-bold text-slate-300">
+                        {isBn ? 'এই ফিল্টারে কোনো রিকোয়েস্ট নেই' : 'No requests match this filter'}
+                      </div>
+                      <p className="text-xs text-slate-400">
+                        {isBn
+                          ? 'সাইটের “রিকোয়েস্ট করুন” পোর্টাল থেকে কেউ রক্তদাতা, হারানো-পাওয়া, বাসা ভাড়া, জমি, সার্ভিস বা পেইড প্রমোশনের আবেদন করলে এখানে ক্যাটাগরি অনুযায়ী দেখাবে।'
+                          : 'Submissions from the portal "Submit Request" form will appear here organized by category.'}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-3">
+                    {visibleReqs.map((req) => {
+                      const catMeta = getCommunityCategoryMeta(req.category);
+                      const statusMeta = {
+                        pending: {
+                          label: isBn ? 'অপেক্ষমাণ (রিভিউ বাকি)' : 'Pending Review',
+                          cls: 'bg-amber-900/80 text-amber-200 border border-amber-500/40'
+                        },
+                        approved: {
+                          label: isBn ? 'অনুমোদিত (সাইটে প্রকাশিত)' : 'Approved (Live)',
+                          cls: 'bg-emerald-900/80 text-emerald-200 border border-emerald-500/40'
+                        },
+                        rejected: {
+                          label: isBn ? 'রিজেক্টেড (বাতিল)' : 'Rejected',
+                          cls: 'bg-red-900/80 text-red-200 border border-red-500/40'
+                        }
+                      }[req.status];
+
+                      return (
+                        <div
+                          key={req.id}
+                          className="p-4 sm:p-5 bg-slate-800 rounded-xl border border-slate-700 text-xs flex flex-col lg:flex-row lg:items-start justify-between gap-4"
+                        >
+                          <div className="space-y-2 flex-1 min-w-0">
+                            {/* Category & Status Header */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-bold text-[11px] bg-gradient-to-r ${catMeta.accentBg} text-white shadow-xs`}
+                              >
+                                {renderCommunityCategoryIcon(req.category, 'w-3.5 h-3.5')}
+                                <span>
+                                  {isBn ? `ক্যাটাগরি: ${catMeta.label_bn}` : `Category: ${catMeta.label_en}`}
+                                </span>
+                              </span>
+
+                              <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${statusMeta.cls}`}>
+                                {statusMeta.label}
+                              </span>
+
+                              {req.blood_group && (
+                                <span className="bg-rose-950 text-rose-300 border border-rose-700/60 px-2 py-0.5 rounded font-extrabold text-[11px]">
+                                  {isBn ? `গ্রুপ: ${req.blood_group}` : `Group: ${req.blood_group}`}
+                                </span>
+                              )}
+                              {req.lost_found_type && (
+                                <span className="bg-orange-950 text-orange-300 border border-orange-700/60 px-2 py-0.5 rounded font-bold text-[11px]">
+                                  {req.lost_found_type === 'lost'
+                                    ? isBn ? 'হারানো' : 'Lost'
+                                    : isBn ? 'পাওয়া গেছে' : 'Found'}
+                                </span>
+                              )}
+                              {req.price_or_rent && (
+                                <span className="bg-emerald-950 text-emerald-300 border border-emerald-700/60 px-2 py-0.5 rounded font-bold text-[11px]">
+                                  {req.price_or_rent}
+                                </span>
+                              )}
+                              {req.service_type && (
+                                <span className="bg-indigo-950 text-indigo-300 border border-indigo-700/60 px-2 py-0.5 rounded font-bold text-[11px]">
+                                  {isBn ? `সেবা: ${req.service_type}` : `Service: ${req.service_type}`}
+                                </span>
+                              )}
+                              {req.promotion_budget && (
+                                <span className="bg-purple-950 text-purple-300 border border-purple-700/60 px-2 py-0.5 rounded font-bold text-[11px]">
+                                  {isBn ? `প্যাকেজ: ${req.promotion_budget}` : `Package: ${req.promotion_budget}`}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Title & Details */}
+                            <h3 className="font-bold text-sm sm:text-base text-white">{req.title}</h3>
+                            <p className="text-slate-300 leading-relaxed bg-slate-900/60 border border-slate-700/70 rounded-lg p-3">
+                              {req.details}
+                            </p>
+
+                            {/* Applicant & Location Metadata */}
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-300 pt-1">
+                              <span className="font-semibold text-white">
+                                {isBn ? `আবেদনকারী: ${req.applicant_name}` : `Applicant: ${req.applicant_name}`}
+                              </span>
+                              <a
+                                href={`tel:${req.phone}`}
+                                className="flex items-center gap-1 text-emerald-400 hover:underline font-bold"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>{req.phone}</span>
+                              </a>
+                              <span className="flex items-center gap-1 text-sky-300">
+                                <MapPin className="w-3.5 h-3.5" />
+                                <span>
+                                  {formatBilingualLocation(req.location, adminLang)}
+                                  {req.location.address_detail ? ` (${req.location.address_detail})` : ''}
+                                </span>
+                              </span>
+                              <span className="flex items-center gap-1 text-slate-400">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>{new Date(req.created_at).toLocaleString(isBn ? 'bn-BD' : 'en-US')}</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Approve / Reject / Delete Action Buttons */}
+                          <div className="flex flex-wrap lg:flex-col items-stretch gap-2 shrink-0 lg:w-44">
+                            {req.status !== 'approved' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateCommunityRequestStatus(req.id, 'approved')}
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                              >
+                                <CheckCircle className="w-4 h-4" />
+                                <span>{isBn ? 'অনুমোদন ও প্রকাশ করুন' : 'Approve & Publish'}</span>
+                              </button>
+                            )}
+                            {req.status !== 'rejected' && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateCommunityRequestStatus(req.id, 'rejected')}
+                                className="bg-amber-600 hover:bg-amber-500 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                              >
+                                <XCircle className="w-4 h-4" />
+                                <span>{isBn ? 'রিজেক্ট করুন' : 'Reject'}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCommunityRequest(req.id)}
+                              className="bg-red-600 hover:bg-red-500 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              <span>{isBn ? 'ডিলিট' : 'Delete'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* 6. DEEPSEEK AI INBOX */}
+          {canAccess('n8n') && activeTab === 'n8n' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Bot className="w-6 h-6 text-emerald-400" />
+                  <span>{isBn ? 'DeepSeek এআই ইনবক্স ও ড্রাফট' : 'DeepSeek AI Inbox & Drafts'}</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isBn
+                    ? 'বাইরের DeepSeek স্ক্রিপ্ট বা এআই বট থেকে আসা সংবাদ ড্রাফট হিসেবে জমা হয়। এডিটর রিভিউ করে পাবলিশ করবেন।'
+                    : 'Incoming news items from external DeepSeek scripts or AI bots are queued as drafts for Editor review.'}
+                </p>
+              </div>
+
+              <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-4">
+                <h3 className="font-bold text-sm text-white">
+                  {isBn ? 'DeepSeek-Harness JSON ইনপুট পেস্ট করুন' : 'Paste DeepSeek-Harness JSON Input'}
+                </h3>
+                <textarea
+                  rows={5}
+                  value={n8nJsonInput}
+                  onChange={(e) => setN8nJsonInput(e.target.value)}
+                  placeholder={`[
+  {
+    "title_bn": "সাভারে নতুন সড়ক উদ্বোধন করলেন মেয়র",
+    "summary": "সাভার পৌর এলাকায় আজ আধুনিক চার লেন সড়কের কাজ সম্পন্ন হয়েছে...",
+    "source_name": "পৌরসভা প্রেস বিজ্ঞপ্তি",
+    "category": "স্থানীয় সংবাদ",
+    "location": { "division": "Dhaka", "district": "Dhaka", "upazila": "Savar" }
+  }
+]`}
+                  className="w-full bg-slate-950 font-mono text-xs text-emerald-300 p-3 rounded-lg border border-slate-700 outline-none"
+                ></textarea>
+                <button
+                  onClick={handleProcessN8nInbox}
+                  disabled={!n8nJsonInput.trim()}
+                  className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-lg text-xs transition cursor-pointer"
+                >
+                  {isBn ? 'ইনবক্স প্রসেস করে ড্রাফটে জমা দিন' : 'Process Inbox & Save as Drafts'}
+                </button>
+              </div>
+
+              {/* Drafts awaiting review */}
+              <div className="space-y-3">
+                <h3 className="font-bold text-sm text-white">
+                  {isBn
+                    ? `রিভিউ অপেক্ষমাণ ড্রাফটসমূহ (${fmt(adminPosts.filter((p) => p.status === 'draft').length)})`
+                    : `Drafts Awaiting Review (${fmt(adminPosts.filter((p) => p.status === 'draft').length)})`}
+                </h3>
+                {adminPosts
+                  .filter((p) => p.status === 'draft')
+                  .map((draft) => (
+                    <div
+                      key={draft.id}
+                      className="p-4 bg-slate-800 rounded-xl border border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div>
+                        <div className="font-bold text-white text-sm">
+                          {isBn ? draft.title_bn : draft.title_en || draft.title_bn}
+                        </div>
+                        <div className="text-slate-400 mt-0.5">
+                          {isBn
+                            ? `উৎস: ${draft.source_name} | লেখক: ${draft.author.name_bn}`
+                            : `Source: ${draft.source_name} | Author: ${draft.author.name_bn}`}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => {
+                            onUpdateData((prev) => {
+                              const current = prev.news_posts || prev.posts || [];
+                              const updated = current.map((p) =>
+                                p.id === draft.id ? { ...p, status: 'published' } : p
+                              );
+                              return {
+                                ...prev,
+                                posts: updated,
+                                news_posts: updated
+                              };
+                            });
+                            showToast(
+                              isBn
+                                ? 'ড্রাফটটি সরাসরি পাবলিশ করা হয়েছে!'
+                                : 'Draft published directly!'
+                            );
+                          }}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs cursor-pointer"
+                        >
+                          {isBn ? 'অনুমোদন ও প্রকাশ' : 'Approve & Publish'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditingPost(draft);
+                            setActiveTab('news');
+                          }}
+                          className="bg-slate-700 hover:bg-slate-600 text-sky-300 px-3 py-1.5 rounded-lg text-xs cursor-pointer"
+                        >
+                          {isBn ? 'সম্পাদনা' : 'Edit'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* 7. COMMENTS MODERATION */}
+          {canAccess('comments') && activeTab === 'comments' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  {isBn ? 'পাঠকদের মন্তব্য মডারেশন' : 'Reader Comments Moderation'}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {isBn
+                    ? 'অ্যাডমিন বা এডিটরের অনুমোদন ছাড়া কোনো মন্তব্য সাইটে দৃশ্যমান হয় না'
+                    : 'Comments remain hidden from the public portal until approved by an Editor or Admin'}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {data.comments.map((comm) => (
+                  <div
+                    key={comm.id}
+                    className="p-4 bg-slate-800 rounded-xl border border-slate-700 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-bold text-white">{comm.author_name}</span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                            comm.status === 'approved'
+                              ? 'bg-emerald-900 text-emerald-200'
+                              : comm.status === 'rejected'
+                              ? 'bg-red-900 text-red-200'
+                              : 'bg-amber-900 text-amber-200'
+                          }`}
+                        >
+                          {comm.status === 'approved'
+                            ? isBn ? 'অনুমোদিত' : 'APPROVED'
+                            : comm.status === 'rejected'
+                            ? isBn ? 'বাতিল' : 'REJECTED'
+                            : isBn ? 'অপেক্ষমাণ' : 'PENDING'}
+                        </span>
+                      </div>
+                      <p className="text-slate-300">{comm.comment}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {comm.status !== 'approved' && (
+                        <button
+                          onClick={() => handleApproveComment(comm.id)}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer"
+                        >
+                          {isBn ? 'অনুমোদন' : 'Approve'}
+                        </button>
+                      )}
+                      {comm.status !== 'rejected' && (
+                        <button
+                          onClick={() => handleRejectComment(comm.id)}
+                          className="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer"
+                        >
+                          {isBn ? 'রিজেক্ট' : 'Reject'}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDeleteComment(comm.id)}
+                        className="bg-red-600 hover:bg-red-500 text-white px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer"
+                      >
+                        {isBn ? 'ডিলিট' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 8. SETTINGS & SEO */}
+          {canAccess('settings') && activeTab === 'settings' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  {isBn ? 'সাইট ও এসইও কনফিগারেশন' : 'Site & SEO Configuration'}
+                </h2>
+                <p className="text-xs text-slate-400">
+                  {isBn
+                    ? 'নাম, ট্যাগলাইন, ফেসবুক ওপেনগ্রাফ, গুগল অ্যানালিটিক্স'
+                    : 'Portal branding, tagline, hotline, official contact & SEO settings'}
+                </p>
+              </div>
+
+              <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-slate-400">
+                      {isBn ? 'পোর্টালের বাংলা নাম:' : 'Portal Name (Bengali):'}
+                    </label>
+                    <input
+                      type="text"
+                      value={data.settings.site_name_bn}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, site_name_bn: e.target.value }
+                        }))
+                      }
+                      className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white mt-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">
+                      {isBn ? 'পোর্টালের ইংরেজি নাম:' : 'Portal Name (English):'}
+                    </label>
+                    <input
+                      type="text"
+                      value={data.settings.site_name_en}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, site_name_en: e.target.value }
+                        }))
+                      }
+                      className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-slate-400">
+                    {isBn ? 'বাংলা ট্যাগলাইন:' : 'Portal Tagline (Bengali):'}
+                  </label>
+                  <input
+                    type="text"
+                    value={data.settings.tagline_bn}
+                    onChange={(e) =>
+                      onUpdateData((prev) => ({
+                        ...prev,
+                        settings: { ...prev.settings, tagline_bn: e.target.value }
+                      }))
+                    }
+                    className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white mt-1"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-slate-400">
+                      {isBn ? 'হটলাইন মোবাইল নম্বর:' : 'Hotline Phone Number:'}
+                    </label>
+                    <input
+                      type="text"
+                      value={data.settings.contact_phone}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, contact_phone: e.target.value }
+                        }))
+                      }
+                      className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white mt-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">
+                      {isBn ? 'অফিশিয়াল ইমেইল:' : 'Official Email:'}
+                    </label>
+                    <input
+                      type="email"
+                      value={data.settings.contact_email}
+                      onChange={(e) =>
+                        onUpdateData((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, contact_email: e.target.value }
+                        }))
+                      }
+                      className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <button
+                    onClick={() =>
+                      showToast(isBn ? 'সেটিংস সফলভাবে সংরক্ষিত হয়েছে!' : 'Settings saved successfully!')
+                    }
+                    className="bg-sky-600 hover:bg-sky-500 text-white font-bold px-4 py-2 rounded-lg text-xs cursor-pointer"
+                  >
+                    {isBn ? 'সেটিংস সেভ করুন' : 'Save Settings'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 7B. USER MANAGEMENT (SUPER ADMIN ONLY) */}
+          {canAccess('user_management') && activeTab === 'user_management' && (
+            <UserManagementPage
+              currentUserRole={currentUser?.role}
+              staffUsers={adminStaffUsers}
+              onAddStaff={handleAddStaff}
+              onToggleStatus={handleToggleStaffStatus}
+              onDeleteStaff={handleDeleteStaff}
+              lang={adminLang}
+            />
+          )}
+
+          {/* 9. EXPORT & NETLIFY DEPLOYMENT */}
+          {canAccess('export') && activeTab === 'export' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Package className="w-6 h-6 text-emerald-400" />
+                  <span>{isBn ? 'Netlify Export ও ব্যাকআপ সেন্টার' : 'Netlify Export & Backup Center'}</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isBn
+                    ? 'কোনো সার্ভার বা জটিল বিল্ড ছাড়াই সরাসরি Netlify-এ ড্রপ করে লাইভ করার জন্য রেডি প্যাকেজ'
+                    : 'Ready-to-deploy static package for instant drag-and-drop publishing on Netlify'}
+                </p>
+              </div>
+
+              {/* Netlify One-Click Box */}
+              <div className="bg-gradient-to-r from-emerald-950 to-slate-900 border border-emerald-800/80 rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                    <Download className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white">
+                      {isBn ? 'Netlify Static ZIP তৈরি করুন' : 'Generate Netlify Static ZIP'}
+                    </h3>
+                    <p className="text-xs text-slate-300">
+                      {isBn
+                        ? 'ফেসবুক শেয়ারের প্রিভিউ ইমেজ সহ স্বয়ংসম্পূর্ণ স্ট্যাটিক সাইট ডাউনলোড'
+                        : 'Download complete static portal bundle with OpenGraph social share metadata'}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {isBn ? (
+                    <>
+                      এই বাটনে ক্লিক করলে আপনার সাইটের সমস্ত হালনাগাদ করা খবর, লোকাল ইনফো এবং সেটিংস সমন্বিত একটি জিপ ফাইল ডাউনলোড হবে। এরপর{' '}
+                      <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" className="text-sky-400 font-bold underline">
+                        Netlify Drop
+                      </a>{' '}
+                      পেজে জিপটি ড্র্যাগ অ্যান্ড ড্রপ করলেই সেকেন্ডের মধ্যে সম্পূর্ণ সাইট লাইভ হয়ে যাবে!
+                    </>
+                  ) : (
+                    <>
+                      Clicking below downloads a complete ZIP archive containing all updated posts, local info, businesses, and settings. Drag and drop the ZIP onto{' '}
+                      <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" className="text-sky-400 font-bold underline">
+                        Netlify Drop
+                      </a>{' '}
+                      to go live in seconds!
+                    </>
+                  )}
+                </p>
+
+                <button
+                  onClick={handleExportNetlify}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-6 py-3 rounded-xl text-sm transition shadow-lg flex items-center gap-2 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>
+                    {isBn ? 'ডাউনলোড করুন Netlify ZIP (Full Package)' : 'Download Netlify ZIP (Full Package)'}
+                  </span>
+                </button>
+              </div>
+
+              {/* JSON Backup & Restore */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
+                  <h4 className="font-bold text-white text-sm">
+                    {isBn ? 'JSON ব্যাকআপ ডাউনলোড' : 'Download JSON Backup'}
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'ভবিষ্যতে রিস্টোরের জন্য সম্পূর্ণ ডাটাবেস একটি মাত্র JSON ফাইলে সেভ করে রাখুন।'
+                      : 'Export the full portal database into a single JSON file for safe archiving.'}
+                  </p>
+                  <button
+                    onClick={handleDownloadBackup}
+                    className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg text-xs cursor-pointer"
+                  >
+                    {isBn ? 'JSON ব্যাকআপ ডাউনলোড' : 'Download JSON Backup'}
+                  </button>
+                </div>
+
+                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700 space-y-3">
+                  <h4 className="font-bold text-white text-sm">
+                    {isBn ? 'JSON ব্যাকআপ রিস্টোর' : 'Restore JSON Backup'}
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    {isBn
+                      ? 'পূর্বে সেভ করা JSON ফাইল আপলোড করে ডাটা ফিরিয়ে আনুন।'
+                      : 'Upload a previously exported JSON backup file to restore portal data.'}
+                  </p>
+                  <label className="w-full py-2 bg-sky-700 hover:bg-sky-600 text-white font-bold rounded-lg text-xs flex items-center justify-center cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 mr-1.5" />
+                    <span>{isBn ? 'ফাইল সিলেক্ট করুন' : 'Select JSON File'}</span>
+                    <input type="file" accept=".json" onChange={handleImportBackup} className="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MODAL: EDIT POST */}
+      {editingPost && (
+        <div className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={handleSavePost}
+            className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 text-xs text-slate-200 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white">
+                {editingPost.id
+                  ? isBn ? 'সংবাদ সম্পাদনা করুন' : 'Edit News Post'
+                  : isBn ? 'নতুন সংবাদ লিখুন' : 'Write New News Post'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <label className="text-slate-400 font-bold">
+                {isBn ? 'বাংলা শিরোনাম (Title BN) *' : 'Bengali Title (Title BN) *'}
+              </label>
+              <input
+                type="text"
+                required
+                value={editingPost.title_bn || ''}
+                onChange={(e) => setEditingPost({ ...editingPost, title_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 text-sm font-semibold"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-400 font-bold">
+                {isBn ? 'ইংরেজি শিরোনাম (Title EN)' : 'English Title (Title EN)'}
+              </label>
+              <input
+                type="text"
+                value={editingPost.title_en || ''}
+                onChange={(e) => setEditingPost({ ...editingPost, title_en: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-slate-400 font-bold">
+                  {isBn ? 'ক্যাটাগরি' : 'Category'}
+                </label>
+                <select
+                  value={editingPost.category || 'স্থানীয় সংবাদ'}
+                  onChange={(e) => setEditingPost({ ...editingPost, category: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                >
+                  {CATEGORIES_LIST.filter((c) => c.id !== 'all').map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {translateCategory(c.id, adminLang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-bold">
+                  {isBn ? 'উৎস (Source Name - Mandatory) *' : 'Source Name (Mandatory) *'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder={isBn ? 'যেমন: সাভার থানা পুলিশ / নিজস্ব প্রতিবেদক' : 'e.g. Savar Police / Staff Correspondent'}
+                  value={editingPost.source_name || ''}
+                  onChange={(e) => setEditingPost({ ...editingPost, source_name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                />
+              </div>
+            </div>
+
+            <AdminLocationSelector
+              location={editingPost.location}
+              lang={adminLang}
+              onChange={(nextLocation) =>
+                setEditingPost({
+                  ...editingPost,
+                  location: nextLocation
+                })
+              }
+            />
+
+            <div>
+              <label className="text-slate-400">
+                {isBn ? 'ছবির লিংক (Image URL)' : 'Image URL'}
+              </label>
+              <input
+                type="text"
+                value={editingPost.image || ''}
+                onChange={(e) => setEditingPost({ ...editingPost, image: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 font-mono text-[11px]"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-400">
+                {isBn ? 'বাংলা সারসংক্ষেপ (Excerpt BN)' : 'Bengali Excerpt (Excerpt BN)'}
+              </label>
+              <textarea
+                rows={2}
+                value={editingPost.excerpt_bn || ''}
+                onChange={(e) => setEditingPost({ ...editingPost, excerpt_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+              ></textarea>
+            </div>
+
+            <div>
+              <label className="text-slate-400">
+                {isBn ? 'বাংলা মূল প্রতিবেদন (Body BN)' : 'Bengali Body Content (Body BN)'}
+              </label>
+              <textarea
+                rows={5}
+                value={editingPost.body_bn || ''}
+                onChange={(e) => setEditingPost({ ...editingPost, body_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 text-sm leading-relaxed"
+              ></textarea>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingPost.is_breaking)}
+                  onChange={(e) => setEditingPost({ ...editingPost, is_breaking: e.target.checked })}
+                />
+                <span className="text-red-400 font-bold">
+                  {isBn ? '🔥 ব্রেকিং নিউজ' : '🔥 Breaking News'}
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingPost.is_featured)}
+                  onChange={(e) => setEditingPost({ ...editingPost, is_featured: e.target.checked })}
+                />
+                <span className="text-amber-400 font-bold">
+                  {isBn ? '⭐ শীর্ষ খবর' : '⭐ Featured Story'}
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editingPost.is_sponsored)}
+                  onChange={(e) => setEditingPost({ ...editingPost, is_sponsored: e.target.checked })}
+                />
+                <span className="text-purple-400 font-bold">
+                  {isBn ? '📢 স্পন্সরড' : '📢 Sponsored'}
+                </span>
+              </label>
+            </div>
+
+            {/* RBAC Publish / Draft Control */}
+            {canPublishPosts ? (
+              <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div className="font-bold text-white">
+                    {isBn ? 'প্রকাশনার ধরন (Publication Status)' : 'Publication Status'}
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    {isBn
+                      ? 'Editor বা Super Admin হিসেবে সরাসরি পাবলিশ অথবা ড্রাফট হিসেবে সংরক্ষণ করতে পারেন'
+                      : 'As an Editor or Super Admin, publish directly or save as a draft'}
+                  </div>
+                </div>
+                <select
+                  value={editingPost.status === 'draft' ? 'draft' : 'published'}
+                  onChange={(e) =>
+                    setEditingPost({ ...editingPost, status: e.target.value as 'published' | 'draft' })
+                  }
+                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold"
+                >
+                  <option value="published">
+                    {isBn ? '✅ সরাসরি পাবলিশড (Published)' : '✅ Published'}
+                  </option>
+                  <option value="draft">
+                    {isBn ? '📝 ড্রাফট (Draft)' : '📝 Draft'}
+                  </option>
+                </select>
+              </div>
+            ) : (
+              <div className="bg-amber-950/60 border border-amber-500/40 rounded-xl p-3 text-amber-200 flex items-center gap-2">
+                <Info className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  {isBn ? (
+                    <>
+                      <strong>রিপোর্টার মোড:</strong> সরাসরি পাবলিশ করার অপশন বন্ধ রয়েছে। আপনার প্রতিবেদনটি <strong>ড্রাফট (Draft)</strong> হিসেবে সেভ হবে।
+                    </>
+                  ) : (
+                    <>
+                      <strong>Reporter Mode:</strong> Direct publishing is restricted. Your article will be saved as a <strong>Draft</strong>.
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="px-4 py-2 bg-slate-800 rounded text-slate-300 font-bold cursor-pointer"
+              >
+                {isBn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className={`px-5 py-2 text-white rounded font-bold cursor-pointer ${
+                  isReporter
+                    ? 'bg-amber-600 hover:bg-amber-500'
+                    : 'bg-sky-600 hover:bg-sky-500'
+                }`}
+              >
+                {isReporter
+                  ? isBn ? 'ড্রাফট হিসেবে সেভ করুন' : 'Save as Draft'
+                  : editingPost.status === 'draft'
+                  ? isBn ? 'ড্রাফট সংরক্ষণ করুন' : 'Save Draft'
+                  : isBn ? 'সংরক্ষণ ও পাবলিশ করুন' : 'Save & Publish'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: EDIT LOCAL INFO */}
+      {editingInfo && (
+        <div className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={handleSaveInfo}
+            className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 text-xs text-slate-200 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white">
+                {editingInfo.id
+                  ? isBn ? 'লোকাল তথ্য সম্পাদনা' : 'Edit Local Info'
+                  : isBn ? 'নতুন লোকাল তথ্য যোগ' : 'Add New Local Info'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingInfo(null)}
+                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <label className="text-slate-400 font-bold">
+                {isBn ? 'তথ্যের শিরোনাম *' : 'Info Title *'}
+              </label>
+              <input
+                type="text"
+                required
+                value={editingInfo.title_bn || ''}
+                onChange={(e) => setEditingInfo({ ...editingInfo, title_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 text-sm font-semibold"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-slate-400 font-bold">
+                  {isBn ? 'ক্যাটাগরি' : 'Category'}
+                </label>
+                <select
+                  value={editingInfo.category || 'notice'}
+                  onChange={(e) => setEditingInfo({ ...editingInfo, category: e.target.value as any })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                >
+                  <option value="notice">{isBn ? 'সরকারি নোটিশ' : 'Govt. Notice'}</option>
+                  <option value="doctor">{isBn ? 'ডাক্তার ও হাসপাতাল' : 'Doctor & Hospital'}</option>
+                  <option value="market">{isBn ? 'বাজার দর' : 'Market Prices'}</option>
+                  <option value="emergency">{isBn ? 'জরুরি নাম্বার' : 'Emergency Numbers'}</option>
+                  <option value="blood">{isBn ? 'রক্তদাতা' : 'Blood Donor'}</option>
+                  <option value="job">{isBn ? 'চাকরির খবর' : 'Jobs'}</option>
+                  <option value="transport">{isBn ? 'বাস/লঞ্চ/ট্রেন শিডিউল' : 'Bus/Launch/Train Schedule'}</option>
+                  <option value="lost_found">{isBn ? 'হারানো-পাওয়া' : 'Lost & Found'}</option>
+                  <option value="rent_land">{isBn ? 'ভাড়া বাসা/জমি' : 'Rent / Land'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400">
+                  {isBn ? 'যোগাযোগের মোবাইল' : 'Contact Phone'}
+                </label>
+                <input
+                  type="text"
+                  value={editingInfo.contact_phone || ''}
+                  onChange={(e) => setEditingInfo({ ...editingInfo, contact_phone: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                />
+              </div>
+            </div>
+
+            <AdminLocationSelector
+              location={editingInfo.location}
+              lang={adminLang}
+              onChange={(nextLocation) =>
+                setEditingInfo({
+                  ...editingInfo,
+                  location: nextLocation
+                })
+              }
+            />
+
+            <div>
+              <label className="text-slate-400">
+                {isBn ? 'বিস্তারিত বিবরণ' : 'Details'}
+              </label>
+              <textarea
+                rows={4}
+                value={editingInfo.details_bn || ''}
+                onChange={(e) => setEditingInfo({ ...editingInfo, details_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+              ></textarea>
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingInfo.is_verified)}
+                onChange={(e) => setEditingInfo({ ...editingInfo, is_verified: e.target.checked })}
+              />
+              <span className="text-emerald-400 font-bold">
+                {isBn ? '✓ ভেরিফাইড তথ্য হিসেবে চিহ্নিত করুন' : '✓ Mark as Verified Info'}
+              </span>
+            </label>
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setEditingInfo(null)}
+                className="px-4 py-2 bg-slate-800 rounded text-slate-300 font-bold cursor-pointer"
+              >
+                {isBn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold cursor-pointer"
+              >
+                {isBn ? 'সংরক্ষণ করুন' : 'Save Info'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: EDIT BUSINESS */}
+      {editingBiz && (
+        <div className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+          <form
+            onSubmit={handleSaveBiz}
+            className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 text-xs text-slate-200 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white">
+                {editingBiz.id
+                  ? isBn ? 'প্রতিষ্ঠান সম্পাদনা' : 'Edit Business Listing'
+                  : isBn ? 'নতুন ব্যবসা যোগ' : 'Add New Business'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingBiz(null)}
+                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <label className="text-slate-400 font-bold">
+                {isBn ? 'প্রতিষ্ঠানের নাম *' : 'Business Name *'}
+              </label>
+              <input
+                type="text"
+                required
+                value={editingBiz.name_bn || ''}
+                onChange={(e) => setEditingBiz({ ...editingBiz, name_bn: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 font-bold"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-slate-400">
+                  {isBn ? 'ক্যাটাগরি' : 'Category'}
+                </label>
+                <input
+                  type="text"
+                  value={editingBiz.category_bn || 'দোকান ও ব্যবসা'}
+                  onChange={(e) => setEditingBiz({ ...editingBiz, category_bn: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-400">
+                  {isBn ? 'মোবাইল নম্বর *' : 'Phone Number *'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingBiz.phone || ''}
+                  onChange={(e) => setEditingBiz({ ...editingBiz, phone: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-slate-400">
+                  {isBn ? 'প্যাকেজ টাইপ' : 'Package Type'}
+                </label>
+                <select
+                  value={editingBiz.package_type || 'free'}
+                  onChange={(e) => setEditingBiz({ ...editingBiz, package_type: e.target.value as any })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                >
+                  <option value="free">{isBn ? 'ফ্রি লিস্টিং (Free)' : 'Free Listing'}</option>
+                  <option value="featured">{isBn ? 'ফিচার্ড (৳)' : 'Featured (৳)'}</option>
+                  <option value="sponsored">{isBn ? 'স্পন্সরড ভিআইপি (৳৳)' : 'Sponsored VIP (৳৳)'}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400">
+                  {isBn ? 'বিজ্ঞাপনের মেয়াদ' : 'Ad Expiry Date'}
+                </label>
+                <input
+                  type="date"
+                  value={editingBiz.expiry_date || '2026-12-31'}
+                  onChange={(e) => setEditingBiz({ ...editingBiz, expiry_date: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mt-1"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setEditingBiz(null)}
+                className="px-4 py-2 bg-slate-800 rounded text-slate-300 font-bold cursor-pointer"
+              >
+                {isBn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded font-bold cursor-pointer"
+              >
+                {isBn ? 'সংরক্ষণ করুন' : 'Save Business'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "এলাকালেন্স - ElakaLens",
+  "description": "দ্বিভাষিক স্থানীয় সংবাদ ও তথ্য পোর্টাল | Bilingual Local News & Local Information Portal with Area Filtering, Local Services, Directory, and Admin CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

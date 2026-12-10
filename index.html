@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Safe window.fetch descriptor guard for sandboxed/getter-only iframe environments -->
+    <script>
+      (function() {
+        try {
+          var originalFetch = window.fetch ? window.fetch.bind(window) : null;
+          var currentFetch = originalFetch;
+          Object.defineProperty(window, 'fetch', {
+            configurable: true,
+            enumerable: true,
+            get: function() {
+              return currentFetch;
+            },
+            set: function(val) {
+              currentFetch = val;
+            }
+          });
+        } catch (e) {
+          // Fallback if property is non-configurable
+        }
+      })();
+    </script>
+    <!-- Device Theme Auto-Detection & Persistent Theme Initialization -->
+    <script>
+      (function() {
+        try {
+          var savedTheme = localStorage.getItem('elakalens_theme');
+          var systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var activeTheme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : (systemPrefersDark ? 'dark' : 'light');
+          if (activeTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>এলাকালেন্স | ElakaLens - আপনার এলাকার খবর, তথ্য ও দৃষ্টি</title>
+    <meta name="description" content="এলাকালেন্স - দ্বিভাষিক স্থানীয় সংবাদ ও তথ্য পোর্টাল। জেলা, উপজেলা, ইউনিয়ন ভিত্তিক নির্ভরযোগ্য খবর, সরকারি নোটিশ, জরুরি সেবা ও ব্যবসা তথ্য।" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://elakalens.local/" />
+    <meta property="og:title" content="এলাকালেন্স | ElakaLens - আপনার এলাকার খবর, তথ্য ও দৃষ্টি" />
+    <meta property="og:description" content="স্থানীয় সংবাদ, জরুরি তথ্য, ডাক্তার, রক্তদাতা, বাজার দর ও নোটিশ পোর্টাল।" />
+    <meta property="og:image" content="/assets/og-default.svg" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="এলাকালেন্স | ElakaLens" />
+    <meta name="twitter:description" content="আপনার এলাকার খবর, তথ্য ও দৃষ্টি" />
+    <meta name="twitter:image" content="/assets/og-default.svg" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+
+    <!-- Google Fonts for Bengali & English Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tiro+Bangla:ital@0;1&display=swap" rel="stylesheet" />
+
+    <!-- SEO hreflang -->
+    <link rel="alternate" hreflang="bn" href="https://elakalens.local/?lang=bn" />
+    <link rel="alternate" hreflang="en" href="https://elakalens.local/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://elakalens.local/" />
+  </head>
+  <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased font-['Hind_Siliguri',sans-serif] transition-colors duration-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,21 @@
+{
+  "name": "এলাকালেন্স | ElakaLens",
+  "short_name": "ElakaLens",
+  "description": "আপনার এলাকার খবর, তথ্য ও দৃষ্টি | Local News & Information Portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "/assets/favicon.svg",
+      "sizes": "64x64 128x128 256x256",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "520x110",
+      "type": "image/svg+xml"
+    }
+  ]
+}

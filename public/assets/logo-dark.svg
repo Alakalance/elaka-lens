@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 110" fill="none">
+  <defs>
+    <linearGradient id="lensGradDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="pinGradDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="accentRedDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F87171"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <filter id="dropDark" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Mark / Symbol: Map Pin + Magnifying Lens + News Lines -->
+  <g transform="translate(10, 8)" filter="url(#dropDark)">
+    <!-- Lens Ring Outer -->
+    <circle cx="48" cy="46" r="38" stroke="url(#lensGradDark)" stroke-width="6" fill="#0F172A"/>
+    <!-- Glass reflection -->
+    <circle cx="48" cy="46" r="33" fill="#38BDF8" fill-opacity="0.12"/>
+    
+    <!-- Map Pin Shape inside lens -->
+    <path d="M48 22 C37 22 28 31 28 42 C28 55 48 68 48 68 C48 68 68 55 68 42 C68 31 59 22 48 22 Z" fill="url(#pinGradDark)"/>
+    <!-- Pin inner dot / Eye -->
+    <circle cx="48" cy="39" r="6" fill="#0F172A"/>
+    
+    <!-- Newspaper / Info Sheet Overlay -->
+    <rect x="36" y="47" width="24" height="22" rx="3" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+    <line x1="41" y1="52" x2="55" y2="52" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+    <line x1="41" y1="57" x2="55" y2="57" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="41" y1="62" x2="50" y2="62" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Lens Handle -->
+    <path d="M74 72 L92 90" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/>
+    <path d="M75 73 L90 88" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round"/>
+    
+    <!-- Pulse radar dot -->
+    <circle cx="78" cy="22" r="5" fill="url(#accentRedDark)"/>
+    <circle cx="78" cy="22" r="9" stroke="#F87171" stroke-width="1.5" stroke-opacity="0.6"/>
+  </g>
+
+  <!-- Typography -->
+  <!-- Bengali Headline -->
+  <text x="122" y="52" font-family="'Hind Siliguri', 'Segoe UI', sans-serif" font-weight="800" font-size="40" fill="#F8FAFC" letter-spacing="0.5">
+    এলাকা<tspan fill="#38BDF8">লেন্স</tspan>
+  </text>
+  
+  <!-- English Sub-Brand & Tagline -->
+  <text x="124" y="76" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-weight="700" font-size="16" fill="#34D399" letter-spacing="2">
+    ELAKA<tspan fill="#F1F5F9">LENS</tspan>
+  </text>
+
+  <text x="240" y="76" font-family="'Hind Siliguri', sans-serif" font-weight="500" font-size="13" fill="#94A3B8">
+    | আপনার এলাকার খবর, তথ্য ও দৃষ্টি
+  </text>
+  
+  <text x="124" y="96" font-family="'Plus Jakarta Sans', sans-serif" font-weight="500" font-size="10.5" fill="#64748B" letter-spacing="0.5">
+    Hyperlocal News &amp; Community Intelligence Portal
+  </text>
+</svg>
