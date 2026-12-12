@@ -243,7 +243,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     {lang === 'bn' ? 'সব পেজের শীর্ষে দৃশ্যমান' : 'Prime visibility atop all pages'}
                   </div>
                   <div className="font-extrabold text-sky-700 dark:text-sky-400 text-base mt-2">
-                    {lang === 'bn' ? '৳ ৫,০০০ / মাস' : 'BDT 5,000 / mo'}
+                    {lang === 'bn' ? 'দাম জানতে যোগাযোগ করুন' : 'Contact for pricing'}
                   </div>
                 </div>
                 <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl">
@@ -254,7 +254,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     {lang === 'bn' ? 'প্রতিটি খবরের পাশে ও সাইডবারে' : 'High engagement adjacent to news'}
                   </div>
                   <div className="font-extrabold text-emerald-700 dark:text-emerald-400 text-base mt-2">
-                    {lang === 'bn' ? '৳ ৩,৫০০ / মাস' : 'BDT 3,500 / mo'}
+                    {lang === 'bn' ? 'দাম জানতে যোগাযোগ করুন' : 'Contact for pricing'}
                   </div>
                 </div>
                 <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl">
@@ -265,7 +265,7 @@ export const ExtraPagesModal: React.FC<ExtraPagesModalProps> = ({
                     {lang === 'bn' ? 'ব্যবসায়িক ডিরেক্টরিতে শীর্ষে অবস্থান' : 'Top position in regional directory'}
                   </div>
                   <div className="font-extrabold text-amber-700 dark:text-amber-400 text-base mt-2">
-                    {lang === 'bn' ? '৳ ১,৫০০ / ৩ মাস' : 'BDT 1,500 / 3 mos'}
+                    {lang === 'bn' ? 'দাম জানতে যোগাযোগ করুন' : 'Contact for pricing'}
                   </div>
                 </div>
               </div>
