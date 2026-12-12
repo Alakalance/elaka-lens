@@ -70,6 +70,8 @@ export const Footer: React.FC<FooterProps> = ({
                 { bn: 'রাজনীতি', en: 'Politics' },
                 { bn: 'খেলাধুলা', en: 'Sports' },
                 { bn: 'শিক্ষা', en: 'Education' },
+                { bn: 'চাকরি', en: 'Jobs' },
+                { bn: 'সরকারি নোটিশ', en: 'Govt Notices' },
                 { bn: 'প্রযুক্তি', en: 'Technology' }
               ].map((cat) => (
                 <li key={cat.bn}>
