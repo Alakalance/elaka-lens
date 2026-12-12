@@ -29,7 +29,10 @@ interface UserManagementPageProps {
   onDeleteStaff: (id: string) => void;
 }
 
-const DEFAULT_ROLES = ['Editor', 'Reporter', 'Ad Manager'] as const;
+// Stored verbatim in staff_users.role (display-style values); AdminPanel's
+// mapStaffRoleToUserRole resolves them back to UserRole on login.
+// এজেন্ট অ্যাডমিন = full site power except staff/user management.
+const DEFAULT_ROLES = ['এজেন্ট অ্যাডমিন', 'Editor', 'Reporter', 'Ad Manager'] as const;
 const CUSTOM_ROLE_OPTION = 'Custom Role';
 
 export const UserManagementPage: React.FC<UserManagementPageProps> = ({
@@ -176,6 +179,8 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       return 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40';
     }
     switch (user.role) {
+      case 'এজেন্ট অ্যাডমিন':
+        return 'bg-rose-500/20 text-rose-300 border border-rose-500/40';
       case 'Editor':
         return 'bg-sky-500/20 text-sky-300 border border-sky-500/40';
       case 'Reporter':

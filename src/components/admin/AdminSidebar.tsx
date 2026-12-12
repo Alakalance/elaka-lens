@@ -50,6 +50,21 @@ export const ROLE_ALLOWED_TABS: Record<UserRole, AdminTab[]> = {
     'settings',
     'export'
   ],
+  // এজেন্ট অ্যাডমিন: full site power like Super Admin, except staff/user
+  // management, which stays Super Admin only.
+  agent_admin: [
+    'overview',
+    'news',
+    'local_info',
+    'business',
+    'ads',
+    'ad_proposals',
+    'community_requests',
+    'n8n',
+    'comments',
+    'settings',
+    'export'
+  ],
   editor: ['overview', 'news', 'local_info', 'business', 'n8n', 'comments'],
   reporter: ['overview', 'news'],
   ad_manager: ['overview', 'ads', 'ad_proposals', 'community_requests']
@@ -77,6 +92,14 @@ export const TEAM_ROLES_META: RoleMeta[] = [
     icon: '👑',
     badgeClass: 'bg-sky-500/15 border-sky-500/40 text-sky-300 hover:bg-sky-500/25',
     pillClass: 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+  },
+  {
+    role: 'agent_admin',
+    defaultName: 'এজেন্ট অ্যাডমিন',
+    label: 'এজেন্ট অ্যাডমিন',
+    icon: '🤖',
+    badgeClass: 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25',
+    pillClass: 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
   },
   {
     role: 'editor',

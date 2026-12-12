@@ -83,6 +83,12 @@ interface AdminPanelProps {
 function mapStaffRoleToUserRole(roleName: string): UserRole {
   const normalized = roleName.trim().toLowerCase();
   if (normalized === 'super admin' || normalized === 'super_admin') return 'super_admin';
+  if (
+    normalized === 'এজেন্ট অ্যাডমিন' ||
+    normalized === 'agent admin' ||
+    normalized === 'agent_admin'
+  )
+    return 'agent_admin';
   if (normalized === 'editor') return 'editor';
   if (normalized === 'ad manager' || normalized === 'ad_manager') return 'ad_manager';
   return 'reporter';
@@ -137,7 +143,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         name: matchedStaff.name,
         email: matchedStaff.email,
         role: mappedRole,
-        roleLabel: matchedStaff.role
+        // Always show the Bengali label for এজেন্ট অ্যাডমিন, even if the
+        // stored row used an English/code-style role value.
+        roleLabel: mappedRole === 'agent_admin' ? 'এজেন্ট অ্যাডমিন' : matchedStaff.role
       };
     }
     if (normalizedEmail === SUPER_ADMIN_EMAIL) {
@@ -208,7 +216,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Role-Based Access Control helpers
   const activeRole: UserRole = currentUser?.role || 'reporter';
   const isReporter = activeRole === 'reporter';
-  const canPublishPosts = activeRole === 'super_admin' || activeRole === 'editor';
+  const canPublishPosts =
+    activeRole === 'super_admin' || activeRole === 'agent_admin' || activeRole === 'editor';
   const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
 
   const handleLogout = async () => {

@@ -1,7 +1,7 @@
 export type Language = 'bn' | 'en';
 export type ThemeMode = 'dark' | 'light';
 
-export type UserRole = 'super_admin' | 'editor' | 'reporter' | 'ad_manager';
+export type UserRole = 'super_admin' | 'agent_admin' | 'editor' | 'reporter' | 'ad_manager';
 
 export interface LocationHierarchy {
   country?: string;
@@ -177,7 +177,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: 'super_admin' | 'editor' | 'reporter' | 'ad_manager';
+  role: UserRole;
   avatar?: string;
 }
 
