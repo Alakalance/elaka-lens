@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   SiteDataState,
   UserRole,
@@ -39,6 +39,7 @@ import {
 } from '../CommunityRequestPortal';
 import { exportNetlifyZip } from '../../utils/zipExporter';
 import { supabase, SUPER_ADMIN_EMAIL, createStaffAuthAccount } from '../../lib/supabase';
+import { loadSiteDataFromSupabase } from '../../data/store';
 import {
   X,
   FileText,
@@ -126,15 +127,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // Resolve a Supabase Auth user to an admin session: a staff row wins,
   // otherwise the configured Super Admin email is Super Admin.
-  const resolveAuthSession = (authEmail: string | undefined): ActiveAdminSession | null => {
+  // staffList/customRoles default to app state, but callers that just
+  // authenticated pass freshly fetched data (see refreshDataAfterAuth):
+  // the initial page load runs as anon, and staff_users RLS allows
+  // authenticated reads only, so app state has an empty staff list at
+  // login time and no staff member would ever match.
+  const resolveAuthSession = (
+    authEmail: string | undefined,
+    staffList: StaffUser[] = data.staff_users || [],
+    customRoles = data.settings.customRoles
+  ): ActiveAdminSession | null => {
     if (!authEmail) return null;
     const normalizedEmail = authEmail.trim().toLowerCase();
-    const matchedStaff = (data.staff_users || []).find(
+    const matchedStaff = staffList.find(
       (u) => u.email.trim().toLowerCase() === normalizedEmail
     );
     if (matchedStaff) {
       if (matchedStaff.status !== 'active') return null;
-      const resolved = resolveStaffPermissions(matchedStaff, data.settings.customRoles);
+      const resolved = resolveStaffPermissions(matchedStaff, customRoles);
       return {
         id: matchedStaff.id,
         name: matchedStaff.name,
@@ -159,24 +169,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     return null;
   };
 
+  // After authentication, refetch the whole site state: tables that RLS
+  // hides from anon (staff_users, comments, ad_proposals,
+  // community_requests, n8n_inbox) only become readable now. Merging the
+  // fresh state also keeps later saves safe — saving with the anon-loaded
+  // empty lists would prune those rows from Supabase. Runs once per
+  // signed-in email; concurrent callers share the in-flight promise.
+  const authRefreshRef = useRef<{ email: string; promise: Promise<SiteDataState | null> } | null>(null);
+  const refreshDataAfterAuth = (authEmail: string): Promise<SiteDataState | null> => {
+    const normalizedEmail = authEmail.trim().toLowerCase();
+    if (authRefreshRef.current?.email === normalizedEmail) {
+      return authRefreshRef.current.promise;
+    }
+    const promise = (async () => {
+      const fresh = await loadSiteDataFromSupabase();
+      if (fresh) {
+        onUpdateData(() => fresh);
+      }
+      return fresh;
+    })();
+    authRefreshRef.current = { email: normalizedEmail, promise };
+    return promise;
+  };
+
   useEffect(() => {
     if (!supabase) return;
     let mounted = true;
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const applySession = async (authEmail: string | undefined) => {
+      if (!authEmail) {
+        authRefreshRef.current = null;
+        if (mounted) setCurrentUser(null);
+        return;
+      }
+      // Fast path: staff data already in state (or Super Admin fallback).
+      const immediate = resolveAuthSession(authEmail);
+      if (immediate && mounted) setCurrentUser(immediate);
+      // Authenticated now — pull the rows anon could not read, then
+      // re-resolve against them (this is what lets staff log in at all).
+      // Only the first refresh for this email resolves from the fetched
+      // snapshot; later effect runs (staff/role edits) must resolve from
+      // current app state, not the stale snapshot.
+      const alreadyRefreshed =
+        authRefreshRef.current?.email === authEmail.trim().toLowerCase();
+      const fresh = await refreshDataAfterAuth(authEmail);
       if (!mounted) return;
-      setCurrentUser(resolveAuthSession(session?.user?.email));
+      if (fresh && !alreadyRefreshed) {
+        setCurrentUser(
+          resolveAuthSession(authEmail, fresh.staff_users || [], fresh.settings.customRoles)
+        );
+      } else if (!immediate && !fresh) {
+        setCurrentUser(null);
+      }
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      void applySession(session?.user?.email);
     });
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      setCurrentUser(resolveAuthSession(session?.user?.email));
+      void applySession(session?.user?.email);
     });
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
     // Re-resolve when staff data or custom-role definitions load/change.
+    // The refresh guard above prevents refetch loops when the merge
+    // itself changes data.staff_users.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.staff_users, data.settings.customRoles]);
 
@@ -237,6 +296,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     } catch {
       // Ignore sign-out errors
     }
+    authRefreshRef.current = null;
     setCurrentUser(null);
     setActiveTab('overview');
     setLoginEmail('');
@@ -273,8 +333,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
 
-    const session = resolveAuthSession(authData.user.email);
+    // Authenticated now: staff_users was unreadable as anon, so fetch the
+    // real staff list (and custom-role definitions) before resolving —
+    // resolving against the anon-loaded empty list rejected every staff
+    // login. Falls back to current app state if the fetch fails (Super
+    // Admin fallback still applies).
+    const fresh = await refreshDataAfterAuth(authData.user.email || normalizedEmail);
+    const session = fresh
+      ? resolveAuthSession(
+          authData.user.email,
+          fresh.staff_users || [],
+          fresh.settings.customRoles
+        )
+      : resolveAuthSession(authData.user.email);
     if (!session) {
+      authRefreshRef.current = null;
       await supabase.auth.signOut();
       setLoginError(
         isBn
