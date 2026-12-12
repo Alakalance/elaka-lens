@@ -16,9 +16,10 @@ export const BreakingTicker: React.FC<BreakingTickerProps> = ({
 }) => {
   const [isPaused, setIsPaused] = useState(false);
 
-  const breakingPosts = (posts || []).filter(
-    (p) => p.is_breaking && p.status === 'published'
-  );
+  const breakingPosts = (posts || [])
+    .filter((p) => p.is_breaking && p.status === 'published' && !p.is_sample)
+    .sort((a, b) => +new Date(b.published_at) - +new Date(a.published_at))
+    .slice(0, 4);
 
   if (!breakingPosts || breakingPosts.length === 0) return null;
 

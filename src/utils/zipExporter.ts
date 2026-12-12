@@ -136,7 +136,7 @@ function renderApp() {
   // Render breaking ticker
   const ticker = document.getElementById('breaking-ticker');
   if (ticker && SITE_DATA.posts) {
-    const breaking = SITE_DATA.posts.filter(p => p.is_breaking && p.status === 'published');
+    const breaking = SITE_DATA.posts.filter(p => p.is_breaking && p.status === 'published' && !p.is_sample);
     if (breaking.length) {
       ticker.innerHTML = breaking.map(p => '<span style="margin-right:24px;">🔴 ' + (CURRENT_LANG === 'bn' ? p.title_bn : (p.title_en || p.title_bn)) + '</span>').join('');
     }

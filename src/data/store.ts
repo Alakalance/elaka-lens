@@ -87,9 +87,10 @@ export function loadSiteData(): SiteDataState {
           ? parsed.news_posts
           : INITIAL_SITE_DATA.posts;
 
-        const existingIds = new Set(rawPosts.map((p: any) => p.id));
-        const missingInitialPosts = INITIAL_SITE_DATA.posts.filter((p) => !existingIds.has(p.id));
-        const mergedPosts = [...missingInitialPosts, ...rawPosts];
+        // Demo/sample seed posts must never re-enter live data: older saves
+        // may contain them, and they previously leaked into the breaking
+        // ticker. Real published news always has is_sample === false.
+        const mergedPosts = rawPosts.filter((p: any) => !p.is_sample);
 
         const postsArray = mergedPosts.map((p: any) => {
           if (p.id === 'post-2' && p.image?.includes('1592417817098-8f3d6910985c')) {
@@ -488,7 +489,7 @@ export async function loadSiteDataFromSupabase(): Promise<SiteDataState | null> 
     // Live news come ONLY from Supabase. The built-in demo posts are used
     // only when Supabase has no news at all (fresh install) — never merged
     // in, otherwise the demo news keep showing on the live site forever.
-    const remotePosts = (postsRes.data ?? []).map(rowToPost);
+    const remotePosts = (postsRes.data ?? []).map(rowToPost).filter((p) => !p.is_sample);
     const posts = remotePosts.length > 0 ? remotePosts : INITIAL_SITE_DATA.posts;
 
     const settingsRow = settingsRes.data as DbRow | null;
