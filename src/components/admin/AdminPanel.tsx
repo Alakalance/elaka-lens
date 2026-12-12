@@ -22,8 +22,7 @@ import { UserManagementPage } from './UserManagementPage';
 import {
   AdminSidebar,
   AdminTab,
-  canAccessAdminTab,
-  TEAM_ROLES_META
+  canAccessAdminTab
 } from './AdminSidebar';
 import { DashboardOverview } from './DashboardOverview';
 import { CATEGORIES_LIST } from '../CategoryNav';
@@ -211,22 +210,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const isReporter = activeRole === 'reporter';
   const canPublishPosts = activeRole === 'super_admin' || activeRole === 'editor';
   const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
-
-  // Super Admin preview switch (strictly guarded so non-super-admin roles can NEVER switch roles)
-  const loginAs = (name: string, role: UserRole) => {
-    if (currentUser?.role !== 'super_admin') return;
-    const roleLabel = TEAM_ROLES_META.find((r) => r.role === role)?.label || role;
-    const nextSession: ActiveAdminSession = { name, role, roleLabel };
-    setCurrentUser(nextSession);
-    if (!canAccessAdminTab(role, activeTab)) {
-      setActiveTab('overview');
-    }
-    showToast(
-      isBn
-        ? `লগইন সফল: ${name} (${roleLabel})`
-        : `Signed in: ${name} (${roleLabel})`
-    );
-  };
 
   const handleLogout = async () => {
     try {
@@ -1049,7 +1032,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               setActiveTab(tab);
             }
           }}
-          onLoginAs={loginAs}
           onLogout={handleLogout}
           onClose={onClose}
           counts={{

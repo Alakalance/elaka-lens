@@ -80,7 +80,7 @@ export const TEAM_ROLES_META: RoleMeta[] = [
   },
   {
     role: 'editor',
-    defaultName: 'Editor Kabir',
+    defaultName: 'Editor',
     label: 'Editor',
     icon: '✍️',
     badgeClass: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25',
@@ -88,7 +88,7 @@ export const TEAM_ROLES_META: RoleMeta[] = [
   },
   {
     role: 'reporter',
-    defaultName: 'Reporter Rana',
+    defaultName: 'Reporter',
     label: 'Reporter',
     icon: '📹',
     badgeClass: 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25',
@@ -96,7 +96,7 @@ export const TEAM_ROLES_META: RoleMeta[] = [
   },
   {
     role: 'ad_manager',
-    defaultName: 'Ads Manager',
+    defaultName: 'Ad Manager',
     label: 'Ad Manager',
     icon: '📢',
     badgeClass: 'bg-purple-500/15 border-purple-500/40 text-purple-300 hover:bg-purple-500/25',
@@ -110,7 +110,6 @@ interface AdminSidebarProps {
   lang: Language;
   onLanguageChange: (lang: Language) => void;
   onSelectTab: (tab: AdminTab) => void;
-  onLoginAs: (name: string, role: UserRole) => void;
   onLogout: () => void;
   onClose: () => void;
   counts: {
@@ -132,7 +131,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   lang,
   onLanguageChange,
   onSelectTab,
-  onLoginAs,
   onLogout,
   onClose,
   counts
@@ -143,7 +141,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const role: UserRole = currentUser?.role || 'reporter';
   const activeMeta = TEAM_ROLES_META.find((r) => r.role === role) || TEAM_ROLES_META[0];
   const displayRoleLabel = currentUser?.roleLabel || activeMeta.label;
-  const isSuperAdmin = role === 'super_admin';
 
   const allowed = (tab: AdminTab) => canAccessAdminTab(role, tab);
 
@@ -215,46 +212,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         {currentUser?.email && (
           <div className="text-[10px] text-slate-400 truncate mt-0.5">{currentUser.email}</div>
         )}
-
-        {/* Team Role Badges:
-            - Super Admin ONLY: sees all team role badges below their profile
-            - Staff / Editor / Reporter / Ad Manager: sees ONLY their own static role badge */}
-        <div className="mt-2.5 pt-2 border-t border-slate-800/80">
-          {isSuperAdmin ? (
-            <>
-              <div className="text-[10px] text-slate-500 mb-1.5 font-medium">
-                {isBn ? 'টিম রোলসমূহ (সুপার অ্যাডমিন প্রিভিউ):' : 'Team Roles (Super Admin Preview):'}
-              </div>
-              <div className="grid grid-cols-2 gap-1 text-[10px]">
-                {TEAM_ROLES_META.map((item) => {
-                  const isActive = item.role === role;
-                  return (
-                    <button
-                      key={item.role}
-                      type="button"
-                      onClick={() => onLoginAs(item.defaultName, item.role)}
-                      className={`px-2 py-1 rounded border text-left truncate transition flex items-center gap-1 cursor-pointer ${
-                        isActive
-                          ? `${item.badgeClass} font-bold ring-1 ring-inset ring-white/15`
-                          : 'bg-slate-800/80 border-slate-700/70 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      <span>{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div
-              className={`w-full px-2.5 py-1.5 rounded border text-[10px] font-bold flex items-center justify-center gap-1.5 ${activeMeta.badgeClass}`}
-            >
-              <span>{activeMeta.icon}</span>
-              <span className="truncate">{displayRoleLabel}</span>
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Navigation Links Filtered by Role */}
