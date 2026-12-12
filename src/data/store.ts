@@ -1,6 +1,7 @@
 import { INITIAL_SITE_DATA } from './defaultSiteData';
 import {
   AdProposalItem,
+  AdsterraAdsConfig,
   BusinessListing,
   CommentItem,
   CommunityRequestItem,
@@ -40,6 +41,40 @@ function normalizeSettings(settings: Partial<SiteSettings> | null | undefined): 
   };
 }
 
+// Old demo builds seeded invented local sponsors (fake businesses with dead
+// elakalens.local links) into saved settings. Replace ONLY those slots with
+// the built-in Elaka Lens house ads; a real sponsor or ad-network code
+// (Adsterra/Google provider, or any non-empty code) is never touched.
+const FAKE_SPONSOR_MARKERS = [
+  'সাভার ডিজিটাল আইটি', 'স্বপ্ননীড় আবাসন', 'স্বপ্ননীড় আবাসন', 'মদিনা ফার্মেসি',
+  'চক্ষু হাসপাতাল', 'দেশবন্ধু সোলার', 'ডায়াগনস্টিক সেন্টার', 'ডায়াগনস্টিক সেন্টার',
+  'একাডেমি ও আইটি সেন্টার', 'গ্রিনল্যান্ড এগ্রো', 'সোনার বাংলা সুপার বাস',
+  'লোকাল ব্র্যান্ড প্রচার', 'বিশেষ স্পন্সর প্যানেল', '৩০% ডিসকাউন্ট'
+];
+
+function sanitizeAds(loaded: Partial<AdsterraAdsConfig> | null | undefined): AdsterraAdsConfig {
+  const defaults = INITIAL_SITE_DATA.ads;
+  const raw = (loaded || {}) as Record<string, any>;
+  const out: Record<string, any> = { ...defaults, ...raw };
+  for (const key of Object.keys(defaults) as (keyof AdsterraAdsConfig)[]) {
+    const def: any = (defaults as any)[key];
+    const merged: any = { ...def, ...(raw[key] || {}) };
+    out[key] = merged;
+    if (!def?.local_sponsor) continue; // network-only slots: leave as saved
+    const title: string = merged.local_sponsor?.title || '';
+    const link: string = merged.local_sponsor?.link || '';
+    const isFake =
+      link.includes('elakalens.local') ||
+      FAKE_SPONSOR_MARKERS.some((m) => title.includes(m));
+    const code = String(merged.code || '').trim();
+    const hasRealCode = code.length > 0 && !code.startsWith('<!--');
+    if (isFake && !hasRealCode && merged.ad_provider !== 'adsterra' && merged.ad_provider !== 'google') {
+      out[key] = def; // house ad, enabled
+    }
+  }
+  return out as AdsterraAdsConfig;
+}
+
 export function loadSiteData(): SiteDataState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -74,7 +109,7 @@ export function loadSiteData(): SiteDataState {
           local_info: Array.isArray(parsed.local_info) ? parsed.local_info : INITIAL_SITE_DATA.local_info,
           businesses: Array.isArray(parsed.businesses) ? parsed.businesses : INITIAL_SITE_DATA.businesses,
           comments: Array.isArray(parsed.comments) ? parsed.comments : INITIAL_SITE_DATA.comments,
-          ads: {
+          ads: sanitizeAds({
             ...INITIAL_SITE_DATA.ads,
             ...(parsed.ads || {}),
             google_adsense: {
@@ -97,7 +132,7 @@ export function loadSiteData(): SiteDataState {
             native_banner: { ...INITIAL_SITE_DATA.ads.native_banner, ...(parsed.ads?.native_banner || {}) },
             popunder: { ...INITIAL_SITE_DATA.ads.popunder, ...(parsed.ads?.popunder || {}) },
             social_bar: { ...INITIAL_SITE_DATA.ads.social_bar, ...(parsed.ads?.social_bar || {}) }
-          },
+          }),
           settings: normalizeSettings(parsed.settings),
           n8n_inbox: Array.isArray(parsed.n8n_inbox) ? parsed.n8n_inbox : (INITIAL_SITE_DATA.n8n_inbox || []),
           ad_proposals: Array.isArray(parsed.ad_proposals) ? parsed.ad_proposals : (INITIAL_SITE_DATA.ad_proposals || []),
@@ -464,7 +499,7 @@ export async function loadSiteDataFromSupabase(): Promise<SiteDataState | null> 
       local_info: (infoRes.data ?? []).length > 0 ? (infoRes.data as DbRow[]).map(rowToLocalInfo) : INITIAL_SITE_DATA.local_info,
       businesses: (bizRes.data ?? []).length > 0 ? (bizRes.data as DbRow[]).map(rowToBusiness) : INITIAL_SITE_DATA.businesses,
       comments: (commentsRes.data ?? []).map(rowToComment),
-      ads: settingsRow?.ads ?? INITIAL_SITE_DATA.ads,
+      ads: sanitizeAds(settingsRow?.ads),
       settings: normalizeSettings(settingsRow?.settings),
       n8n_inbox: (inboxRes.data ?? []).map((row: DbRow) => ({
         ...((row.payload ?? {}) as N8nImportPayload),

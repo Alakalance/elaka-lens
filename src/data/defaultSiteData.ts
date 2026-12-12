@@ -433,196 +433,196 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       code: '<!-- Adsterra Social Bar Script Placeholder -->'
     },
     banner_728: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'সাভার ডিজিটাল আইটি ট্রেনিং - বিশেষ ২০% ছাড় চলছে',
+        title: 'এলাকালেন্সে বিজ্ঞাপন দিন — আপনার এলাকার পাঠকের কাছে পৌঁছান',
         image_url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1000&q=80',
-        link: 'https://elakalens.local/?biz=biz-1',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-10-31'
       }
     },
     featured_bottom: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'স্বপ্ননীড় আবাসন প্রকল্প - সাভার ও গাজীপুরে সহজ কিস্তিতে প্লট বুকিং',
+        title: 'আপনার প্রতিষ্ঠানের বিজ্ঞাপন এখানে দিতে যোগাযোগ করুন',
         image_url: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     sidebar_300: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'rectangle',
       adsterra_format: '300x250',
       code: '',
       local_sponsor: {
-        title: 'মদিনা ফার্মেসি - ২৪ ঘণ্টা জরুরি ওষুধ সরবরাহ',
-        image_url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&q=80',
-        link: 'https://elakalens.local/?biz=biz-2',
+        title: 'এলাকালেন্স কমিউনিটি ডিরেক্টরিতে আপনার ব্যবসা যুক্ত করুন',
+        image_url: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-10-31'
       }
     },
     sidebar_secondary: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'rectangle',
       adsterra_format: '300x250',
       code: '',
       local_sponsor: {
-        title: 'ইসলামীয়া চক্ষু হাসপাতাল ও ফ্যাকো সেন্টার - আধুনিক লেন্স সংযোজন',
-        image_url: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=600&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        title: 'এলাকালেন্স ফেসবুক পেজে যুক্ত হোন — প্রতিদিনের খবর পান সবার আগে',
+        image_url: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     portal_left_sidebar: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'vertical',
       adsterra_format: '160x600',
       code: '',
       local_sponsor: {
-        title: 'লোকাল ব্র্যান্ড প্রচার - বাম সাইডবার (160x600)',
+        title: 'আপনার ব্র্যান্ডের প্রচার এখানে — এলাকালেন্সে বিজ্ঞাপন দিন',
         image_url: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     portal_right_sidebar: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'vertical',
       adsterra_format: '160x600',
       code: '',
       local_sponsor: {
-        title: 'বিশেষ স্পন্সর প্যানেল - ডান সাইডবার (160x600)',
+        title: 'স্থানীয় পাঠকের কাছে পৌঁছাতে এলাকালেন্সে স্পন্সর হোন',
         image_url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=400&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     news_grid_middle: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'দেশবন্ধু সোলার ও আইপিএস - লোডশেডিং মুক্ত ঘর ও অফিস সমাধান',
-        image_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=1200&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        title: 'এলাকালেন্স — আপনার এলাকার খবর, সবার আগে',
+        image_url: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     in_article: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'প্রাইম ডিজিটাল ডায়াগনস্টিক সেন্টার - বিশেষ ছাড়ে ল্যাব টেস্ট',
-        image_url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=1000&q=80',
-        link: 'https://elakalens.local/?biz=biz-3',
+        title: 'আপনার প্রতিষ্ঠানের প্রচার এই জায়গায় দিতে যোগাযোগ করুন',
+        image_url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1000&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     article_bottom: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'বিজয় একাডেমি ও আইটি সেন্টার - ভর্তি চলছে (নতুন ব্যাচ)',
+        title: 'এলাকালেন্স কমিউনিটি ডিরেক্টরি — জরুরি সেবা ও ব্যবসার নির্ভরযোগ্য তথ্য',
         image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1000&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     home_middle: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'গ্রিনল্যান্ড এগ্রো অ্যান্ড নার্সারি - উন্নত জাতের চারা ও কৃষি পরামর্শ',
-        image_url: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?w=1200&q=80',
-        link: 'https://elakalens.local/?biz=biz-4',
+        title: 'এলাকালেন্সে বিজ্ঞাপন দিন — সাশ্রয়ী মূল্যে আপনার ব্যবসার প্রসার ঘটান',
+        image_url: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1200&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     local_info_top: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'সোনার বাংলা সুপার বাস সার্ভিস - ঢাকা-উত্তরবঙ্গ আরামদায়ক যাত্রা',
-        image_url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=1200&q=80',
-        link: 'https://elakalens.local/?biz=biz-5',
+        title: 'আপনার এলাকার জরুরি সেবা, হাসপাতাল ও ব্যবসার তথ্য এলাকালেন্সে',
+        image_url: 'https://images.unsplash.com/photo-1524661136-423995f22d0b?w=1200&q=80',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     footer_banner: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'এলাকালেন্সে বিজ্ঞাপন দিন - সাশ্রয়ী মূল্যে আপনার ব্যবসার প্রসার ঘটান',
+        title: 'এলাকালেন্সের সাথে থাকুন — প্রতিদিনের স্থানীয় ও জাতীয় খবর',
         image_url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
     },
     bottom_sticky: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'local',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
       code: '',
       local_sponsor: {
-        title: 'স্পেশাল অফার: এলাকালেন্স লোকাল বিজনেস প্রমোশনে ৩০% ডিসকাউন্ট চলছে!',
+        title: 'এলাকালেন্স লোকাল বিজনেস প্রমোশন — আপনার ব্যবসার প্রচারে যোগাযোগ করুন',
         image_url: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&q=80',
-        link: 'https://elakalens.local/extra?page=advertise',
+        link: 'https://elaka-lens.pages.dev/',
         start_date: '2026-09-01',
         end_date: '2026-12-31'
       }
