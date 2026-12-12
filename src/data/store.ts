@@ -46,7 +46,7 @@ function normalizeSettings(settings: Partial<SiteSettings> | null | undefined): 
 // the built-in Elaka Lens house ads; a real sponsor or ad-network code
 // (Adsterra/Google provider, or any non-empty code) is never touched.
 const FAKE_SPONSOR_MARKERS = [
-  'সাভার ডিজিটাল আইটি', 'স্বপ্ননীড় আবাসন', 'স্বপ্ননীড় আবাসন', 'মদিনা ফার্মেসি',
+  'সাভার ডিজিটাল আইটি', 'স্বপ্ননীড় আবাসন', 'স্বপ্ননীড় আবাসন', '২৪ ঘণ্টা জরুরি ওষুধ',
   'চক্ষু হাসপাতাল', 'দেশবন্ধু সোলার', 'ডায়াগনস্টিক সেন্টার', 'ডায়াগনস্টিক সেন্টার',
   'একাডেমি ও আইটি সেন্টার', 'গ্রিনল্যান্ড এগ্রো', 'সোনার বাংলা সুপার বাস',
   'লোকাল ব্র্যান্ড প্রচার', 'বিশেষ স্পন্সর প্যানেল', '৩০% ডিসকাউন্ট'
