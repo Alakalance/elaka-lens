@@ -187,6 +187,7 @@ export interface AdsterraAdsConfig {
   footer_banner: AdsterraAdSlot;
   bottom_sticky?: AdsterraAdSlot;
   native_banner: AdsterraAdSlot;
+  smartlink?: { enabled: boolean; url: string };
 }
 
 export interface CommentItem {

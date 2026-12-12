@@ -60,6 +60,19 @@ function sanitizeAds(loaded: Partial<AdsterraAdsConfig> | null | undefined): Ads
     const def: any = (defaults as any)[key];
     const merged: any = { ...def, ...(raw[key] || {}) };
     out[key] = merged;
+    // Adsterra install (2026-12-12): saved settings predate the real codes.
+    // Fill ONLY slots whose code is still empty/placeholder with the built-in
+    // Adsterra code; a code set later in admin is never overwritten.
+    const savedCode = String(merged.code || '').trim();
+    const defCode = String(def?.code || '').trim();
+    if (defCode && !defCode.startsWith('<!--') && (!savedCode || savedCode.startsWith('<!--'))) {
+      out[key] = { ...merged, code: def.code, ad_provider: def.ad_provider || 'adsterra', enabled: true };
+      continue;
+    }
+    if (key === 'smartlink' && !merged.url && def?.url) {
+      out[key] = def;
+      continue;
+    }
     if (!def?.local_sponsor) continue; // network-only slots: leave as saved
     const title: string = merged.local_sponsor?.title || '';
     const link: string = merged.local_sponsor?.link || '';

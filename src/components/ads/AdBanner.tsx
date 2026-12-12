@@ -61,6 +61,30 @@ export const AdScriptRunner: React.FC<AdScriptRunnerProps> = ({ htmlCode, classN
   return <div ref={containerRef} className={className} />;
 };
 
+/**
+ * Adsterra banner units set a global `atOptions`, so several units on one
+ * page overwrite each other. Render those inside an isolated srcdoc iframe.
+ */
+export const AdIframeRunner: React.FC<{ htmlCode: string; format?: string }> = ({ htmlCode, format }) => {
+  const m = /(\d+)x(\d+)/.exec(format || '');
+  const width = m ? Number(m[1]) : 728;
+  const height = m ? Number(m[2]) : 90;
+  const srcDoc =
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    '<style>html,body{margin:0;padding:0;overflow:hidden}body{display:flex;justify-content:center}</style>' +
+    `</head><body>${htmlCode}</body></html>`;
+  return (
+    <iframe
+      title="Advertisement"
+      srcDoc={srcDoc}
+      width={width}
+      height={height}
+      scrolling="no"
+      style={{ border: 0, maxWidth: '100%', display: 'block', margin: '0 auto' }}
+    />
+  );
+};
+
 interface AdBannerProps {
   slot?: AdsterraAdSlot;
   googleConfig?: GoogleAdSenseGlobalConfig;
@@ -249,10 +273,14 @@ export const AdBanner: React.FC<AdBannerProps> = ({
           </div>
 
           {hasExecutableAdCode(slot.code) ? (
-            <AdScriptRunner
-              htmlCode={slot.code}
-              className="w-full overflow-hidden flex justify-center items-center"
-            />
+            slot.code!.includes('atOptions') ? (
+              <AdIframeRunner htmlCode={slot.code!} format={slot.adsterra_format} />
+            ) : (
+              <AdScriptRunner
+                htmlCode={slot.code}
+                className="w-full overflow-hidden flex justify-center items-center"
+              />
+            )
           ) : slot.adsterra_direct_link ? (
             <a
               href={slot.adsterra_direct_link}

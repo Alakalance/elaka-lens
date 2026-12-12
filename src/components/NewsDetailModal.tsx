@@ -305,6 +305,23 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
             </div>
           )}
 
+          {/* Adsterra Smartlink — clearly labeled sponsored offer */}
+          {ads?.smartlink?.enabled && ads.smartlink.url && (
+            <div className="my-6 text-center">
+              <a
+                href={ads.smartlink.url}
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white text-sm font-bold transition shadow-xs"
+              >
+                {lang === 'bn' ? 'স্পন্সর অফার দেখুন' : 'View Sponsored Offer'}
+              </a>
+              <div className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 mt-1">
+                {lang === 'bn' ? 'বিজ্ঞাপন' : 'Advertisement'}
+              </div>
+            </div>
+          )}
+
           {/* Tags */}
           {post.tags && post.tags.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap mb-8">

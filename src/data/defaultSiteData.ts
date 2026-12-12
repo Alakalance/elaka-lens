@@ -425,20 +425,20 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       test_mode: true
     },
     popunder: {
-      enabled: false,
-      code: '<!-- Adsterra Popunder Script Placeholder -->'
+      enabled: true,
+      code: "<script data-cfasync=\"false\" src=\"https://afders.org/1/1c3905b55b2275c2100e7816e9259796\"></script>"
     },
     social_bar: {
-      enabled: false,
-      code: '<!-- Adsterra Social Bar Script Placeholder -->'
+      enabled: true,
+      code: "<script data-cfasync=\"false\" src=\"https://bicea.org/14/a41bb132656c964c1843184938267639\"></script>"
     },
     banner_728: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্সে বিজ্ঞাপন দিন — আপনার এলাকার পাঠকের কাছে পৌঁছান',
         image_url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1000&q=80',
@@ -449,11 +449,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     featured_bottom: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'আপনার প্রতিষ্ঠানের বিজ্ঞাপন এখানে দিতে যোগাযোগ করুন',
         image_url: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&q=80',
@@ -464,11 +464,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     sidebar_300: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'rectangle',
       adsterra_format: '300x250',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : 'cc0bc5374308e65e10372f5e86356caa',\n    'format' : 'iframe',\n    'height' : 250,\n    'width' : 300,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/cc0bc5374308e65e10372f5e86356caa\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্স কমিউনিটি ডিরেক্টরিতে আপনার ব্যবসা যুক্ত করুন',
         image_url: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80',
@@ -479,11 +479,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     sidebar_secondary: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'rectangle',
       adsterra_format: '300x250',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : 'cc0bc5374308e65e10372f5e86356caa',\n    'format' : 'iframe',\n    'height' : 250,\n    'width' : 300,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/cc0bc5374308e65e10372f5e86356caa\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্স ফেসবুক পেজে যুক্ত হোন — প্রতিদিনের খবর পান সবার আগে',
         image_url: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&q=80',
@@ -494,11 +494,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     portal_left_sidebar: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'vertical',
       adsterra_format: '160x600',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '65075c03c99664b75cc024dc6be64e03',\n    'format' : 'iframe',\n    'height' : 600,\n    'width' : 160,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/65075c03c99664b75cc024dc6be64e03\"></script>",
       local_sponsor: {
         title: 'আপনার ব্র্যান্ডের প্রচার এখানে — এলাকালেন্সে বিজ্ঞাপন দিন',
         image_url: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400&q=80',
@@ -509,11 +509,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     portal_right_sidebar: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'vertical',
       adsterra_format: '160x600',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '65075c03c99664b75cc024dc6be64e03',\n    'format' : 'iframe',\n    'height' : 600,\n    'width' : 160,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/65075c03c99664b75cc024dc6be64e03\"></script>",
       local_sponsor: {
         title: 'স্থানীয় পাঠকের কাছে পৌঁছাতে এলাকালেন্সে স্পন্সর হোন',
         image_url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=400&q=80',
@@ -524,11 +524,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     news_grid_middle: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্স — আপনার এলাকার খবর, সবার আগে',
         image_url: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1200&q=80',
@@ -539,11 +539,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     in_article: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'আপনার প্রতিষ্ঠানের প্রচার এই জায়গায় দিতে যোগাযোগ করুন',
         image_url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=1000&q=80',
@@ -554,11 +554,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     article_bottom: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্স কমিউনিটি ডিরেক্টরি — জরুরি সেবা ও ব্যবসার নির্ভরযোগ্য তথ্য',
         image_url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1000&q=80',
@@ -569,11 +569,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     home_middle: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্সে বিজ্ঞাপন দিন — সাশ্রয়ী মূল্যে আপনার ব্যবসার প্রসার ঘটান',
         image_url: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1200&q=80',
@@ -584,11 +584,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     local_info_top: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'আপনার এলাকার জরুরি সেবা, হাসপাতাল ও ব্যবসার তথ্য এলাকালেন্সে',
         image_url: 'https://images.unsplash.com/photo-1524661136-423995f22d0b?w=1200&q=80',
@@ -599,11 +599,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     footer_banner: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '639000f9d7076810eec16e240c96de6e',\n    'format' : 'iframe',\n    'height' : 90,\n    'width' : 728,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/639000f9d7076810eec16e240c96de6e\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্সের সাথে থাকুন — প্রতিদিনের স্থানীয় ও জাতীয় খবর',
         image_url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80',
@@ -614,11 +614,11 @@ export const INITIAL_SITE_DATA: SiteDataState = {
     },
     bottom_sticky: {
       enabled: true,
-      ad_provider: 'local',
+      ad_provider: 'adsterra',
       google_slot_id: '',
       google_ad_format: 'horizontal',
       adsterra_format: '728x90',
-      code: '',
+      code: "<script>\n  atOptions = {\n    'key' : '7acd5519ca7d1568085fa5d332c18706',\n    'format' : 'iframe',\n    'height' : 50,\n    'width' : 320,\n    'params' : {}\n  };\n</script>\n<script data-cfasync=\"false\" src=\"https://bicea.org/22/7acd5519ca7d1568085fa5d332c18706\"></script>",
       local_sponsor: {
         title: 'এলাকালেন্স লোকাল বিজনেস প্রমোশন — আপনার ব্যবসার প্রচারে যোগাযোগ করুন',
         image_url: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&q=80',
@@ -627,11 +627,15 @@ export const INITIAL_SITE_DATA: SiteDataState = {
         end_date: '2026-12-31'
       }
     },
+    smartlink: {
+      enabled: true,
+      url: 'https://arwf.org/4/8b8b960b8dc305a5de01dd00040d7fc0'
+    },
     native_banner: {
-      enabled: false,
+      enabled: true,
       ad_provider: 'adsterra',
       adsterra_format: 'native',
-      code: ''
+      code: "<script async fetchpriority=\"high\" data-cfasync=\"false\" src=\"https://bicea.org/21/7a9f95de593ff2a0a778fb3f7d57d11b\"></script>\n<div id=\"container-7a9f95de593ff2a0a778fb3f7d57d11b\"></div>"
     }
   },
   comments: [
