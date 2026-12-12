@@ -263,10 +263,6 @@ export const AdBanner: React.FC<AdBannerProps> = ({
       {isAdsterra && (
         <div className="w-full bg-slate-50 dark:bg-slate-900 border border-purple-200/80 dark:border-purple-800/60 rounded-xl p-2 sm:p-2.5 shadow-xs">
           <div className="flex items-center justify-between text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400 mb-1 px-1">
-            <span className="flex items-center gap-1">
-              <Zap className="w-3 h-3" />
-              <span>Adsterra {slot.adsterra_format || ''}</span>
-            </span>
             <span className="text-slate-400 dark:text-slate-500">
               {lang === 'bn' ? 'বিজ্ঞাপন' : 'AD'}
             </span>
@@ -295,7 +291,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
                     {slot.local_sponsor?.title || (lang === 'bn' ? 'বিশেষ স্পন্সর অফার দেখুন' : 'Sponsored Partner Offer')}
                   </div>
                   <div className="text-[10px] text-purple-100 truncate">
-                    {placementName || 'Adsterra Direct Link'}
+                    {placementName || (lang === 'bn' ? 'স্পন্সর অফার' : 'Sponsored Offer')}
                   </div>
                 </div>
               </div>
@@ -308,12 +304,12 @@ export const AdBanner: React.FC<AdBannerProps> = ({
               }`}
             >
               <span className="font-semibold block text-purple-700 dark:text-purple-300">
-                Adsterra Slot ({slot.adsterra_format || placementName || size})
+                {lang === 'bn' ? 'বিজ্ঞাপন' : 'Advertisement'}
               </span>
               <span className="text-[11px] mt-0.5 block">
                 {lang === 'bn'
-                  ? 'অ্যাডমিন প্যানেল থেকে আপনার Adsterra স্ক্রিপ্ট বা Direct Link দিন'
-                  : 'Paste your Adsterra script or Direct Link in Admin Panel'}
+                  ? 'অ্যাডমিন প্যানেল থেকে বিজ্ঞাপনের স্ক্রিপ্ট বা লিংক দিন'
+                  : 'Paste your ad script or link in Admin Panel'}
               </span>
             </div>
           )}
