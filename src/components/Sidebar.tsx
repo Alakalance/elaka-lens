@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {lang === 'bn' ? 'এলাকালেন্স ফেসবুক পেজ' : 'ElakaLens Facebook Page'}
             </h4>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              {lang === 'bn' ? '@ElakaLensOfficial • ৪৫ হাজার ফলোয়ার' : '@ElakaLensOfficial • 45K Followers'}
+              {lang === 'bn' ? 'Elakalens-এলাকালেন্স • অফিশিয়াল পেজ' : 'Elakalens-এলাকালেন্স • Official Page'}
             </span>
           </div>
         </div>
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <a
-          href="https://facebook.com"
+          href="https://www.facebook.com/profile.php?id=61597248369539"
           target="_blank"
           rel="noopener noreferrer"
           className="w-full inline-flex items-center justify-center gap-2 bg-[#1877F2] hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg text-xs transition"
