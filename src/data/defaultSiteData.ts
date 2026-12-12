@@ -23,7 +23,8 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       keywords: 'local news bangladesh, elakalens, upazila news, dhaka local info, doctor list, market price, govt notices',
       canonical_url: 'https://elakalens.local/'
     },
-    breaking_ticker_active: true
+    breaking_ticker_active: true,
+    customRoles: []
   },
   posts: [
     {

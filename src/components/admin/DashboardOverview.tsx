@@ -7,10 +7,11 @@ import {
   Language,
   LocalInfoItem,
   NewsPost,
+  AdminTab,
   SiteDataState,
   UserRole
 } from '../../types';
-import { AdminTab, TEAM_ROLES_META, canAccessAdminTab } from './AdminSidebar';
+import { TEAM_ROLES_META } from './AdminSidebar';
 import { toBengaliDigits } from '../../utils/calendarHelpers';
 import { translateCategory, formatBilingualLocation } from '../../data/translations';
 import {
@@ -54,6 +55,8 @@ import {
 interface DashboardOverviewProps {
   data: SiteDataState;
   activeRole: UserRole;
+  allowedTabs: AdminTab[];
+  canPublish: boolean;
   roleLabel?: string;
   lang: Language;
   onLanguageChange: (lang: Language) => void;
@@ -224,6 +227,8 @@ const MiniSparkline: React.FC<{ values: number[]; strokeColor: string; gradientI
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   data,
   activeRole,
+  allowedTabs,
+  canPublish,
   roleLabel,
   lang,
   onLanguageChange,
@@ -237,8 +242,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const isBn = lang === 'bn';
   const fmt = (val: number | string) => (isBn ? toBengaliDigits(val) : String(val));
 
-  const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
-  const isReporter = activeRole === 'reporter';
+  // Session permissions (built-in map or custom-role definition).
+  const canAccess = (tab: AdminTab) => allowedTabs.includes(tab);
+  const draftOnly = !canPublish;
 
   const adminPosts: NewsPost[] = data.news_posts || data.posts || [];
   const adminLocalInfo: LocalInfoItem[] = data.local_info || [];
@@ -444,7 +450,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
   // Donut chart segments (Role-aware & Bilingual)
   const donutData = useMemo(() => {
-    if (activeRole === 'ad_manager') {
+    if (activeRole === 'ad_manager' || (!canAccess('news') && (canAccess('ads') || canAccess('ad_proposals') || canAccess('community_requests')))) {
       const approvedReq = adminCommunityRequests.filter((r) => r.status === 'approved').length;
       const pendingReq = pendingCommunityRequests;
       const total = Math.max(1, adSlotStats.active + approvedReq + pendingReq + adminAdProposals.length);
@@ -511,6 +517,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     };
   }, [
     activeRole,
+    allowedTabs,
     adSlotStats.active,
     adminAdProposals.length,
     adminCommunityRequests,
@@ -527,6 +534,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const [previewSection, setPreviewSection] = useState<'news' | 'ad_or_req'>(
     activeRole === 'ad_manager' ? 'ad_or_req' : 'news'
   );
+  const canPreviewAds = canAccess('ads') || canAccess('community_requests');
   const [selectedPostIndex, setSelectedPostIndex] = useState<number>(0);
 
   useEffect(() => {
@@ -534,8 +542,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   }, [lang]);
 
   useEffect(() => {
-    setPreviewSection(activeRole === 'ad_manager' ? 'ad_or_req' : 'news');
-  }, [activeRole]);
+    if (activeRole === 'ad_manager' || (!canAccess('news') && canPreviewAds)) {
+      setPreviewSection('ad_or_req');
+    } else if (!canPreviewAds) {
+      setPreviewSection('news');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole, allowedTabs]);
 
   const previewPost = adminPosts[selectedPostIndex] || adminPosts[0] || null;
   const [imgError, setImgError] = useState(false);
@@ -579,7 +592,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       tiles.push({
         id: 'new_story',
         primary: true,
-        label: isReporter
+        label: draftOnly
           ? isBn
             ? 'নতুন ড্রাফট লিখুন'
             : 'Write Draft'
@@ -707,6 +720,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     return tiles.slice(0, 6);
   }, [
     activeRole,
+    allowedTabs,
     adSlotStats.active,
     adSlotStats.total,
     adminBusinesses.length,
@@ -715,7 +729,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     data.staff_users,
     draftPosts.length,
     isBn,
-    isReporter,
+    draftOnly,
+    allowedTabs,
     pendingAdProposals,
     pendingComments,
     pendingCommunityRequests
@@ -777,7 +792,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             >
               <Plus className="w-3.5 h-3.5" />
               <span>
-                {isReporter
+                {draftOnly
                   ? isBn
                     ? 'নতুন ড্রাফট'
                     : 'New Draft'
@@ -1815,6 +1830,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                         </span>
                       </span>
 
+                      {canAccess('news') && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1826,6 +1842,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                         <Edit2 className="w-3 h-3" />
                         <span>{isBn ? 'সম্পাদনা' : 'Edit'}</span>
                       </button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -10,6 +10,7 @@ import {
   CommunityRequestCategory,
   CommunityRequestItem,
   StaffUser,
+  NewStaffInput,
   SiteSettings,
   CommentItem,
   Language
@@ -19,11 +20,16 @@ import { formatBilingualLocation, translateCategory } from '../../data/translati
 import { toBengaliDigits } from '../../utils/calendarHelpers';
 import { AdminLocationSelector } from './AdminLocationSelector';
 import { UserManagementPage } from './UserManagementPage';
+import { AdminSidebar } from './AdminSidebar';
+import { AdminTab } from '../../types';
 import {
-  AdminSidebar,
-  AdminTab,
-  canAccessAdminTab
-} from './AdminSidebar';
+  getBuiltInPermissions,
+  isReservedCustomRoleName,
+  resolveStaffPermissions,
+  sanitizeCustomRoleDef,
+  sanitizeCustomRoles,
+  upsertCustomRoleDef
+} from '../../utils/adminPermissions';
 import { DashboardOverview } from './DashboardOverview';
 import { CATEGORIES_LIST } from '../CategoryNav';
 import {
@@ -80,26 +86,17 @@ interface AdminPanelProps {
   onLanguageChange?: (lang: Language) => void;
 }
 
-function mapStaffRoleToUserRole(roleName: string): UserRole {
-  const normalized = roleName.trim().toLowerCase();
-  if (normalized === 'super admin' || normalized === 'super_admin') return 'super_admin';
-  if (
-    normalized === 'এজেন্ট অ্যাডমিন' ||
-    normalized === 'agent admin' ||
-    normalized === 'agent_admin'
-  )
-    return 'agent_admin';
-  if (normalized === 'editor') return 'editor';
-  if (normalized === 'ad manager' || normalized === 'ad_manager') return 'ad_manager';
-  return 'reporter';
-}
-
 interface ActiveAdminSession {
   id?: string;
   name: string;
   email?: string;
   role: UserRole;
   roleLabel?: string;
+  // Effective permissions: built-in roles derive these from the role map;
+  // custom roles carry the owner's definition (tabs + publish power).
+  allowedTabs: AdminTab[];
+  canPublish: boolean;
+  isCustomRole: boolean;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -137,15 +134,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     );
     if (matchedStaff) {
       if (matchedStaff.status !== 'active') return null;
-      const mappedRole = mapStaffRoleToUserRole(matchedStaff.role);
+      const resolved = resolveStaffPermissions(matchedStaff, data.settings.customRoles);
       return {
         id: matchedStaff.id,
         name: matchedStaff.name,
         email: matchedStaff.email,
-        role: mappedRole,
-        // Always show the Bengali label for এজেন্ট অ্যাডমিন, even if the
-        // stored row used an English/code-style role value.
-        roleLabel: mappedRole === 'agent_admin' ? 'এজেন্ট অ্যাডমিন' : matchedStaff.role
+        role: resolved.role,
+        roleLabel: resolved.roleLabel,
+        allowedTabs: resolved.allowedTabs,
+        canPublish: resolved.canPublish,
+        isCustomRole: resolved.isCustomRole
       };
     }
     if (normalizedEmail === SUPER_ADMIN_EMAIL) {
@@ -153,7 +151,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         name: 'Super Admin',
         email: SUPER_ADMIN_EMAIL,
         role: 'super_admin',
-        roleLabel: 'Super Admin'
+        roleLabel: 'Super Admin',
+        ...getBuiltInPermissions('super_admin'),
+        isCustomRole: false
       };
     }
     return null;
@@ -176,9 +176,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       mounted = false;
       subscription.unsubscribe();
     };
-    // Re-resolve when staff data loads so roles apply once staff_users arrives.
+    // Re-resolve when staff data or custom-role definitions load/change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.staff_users]);
+  }, [data.staff_users, data.settings.customRoles]);
 
   // Login Form State (shown after Logout)
   const [loginEmail, setLoginEmail] = useState('');
@@ -213,12 +213,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // n8n JSON input box state
   const [n8nJsonInput, setN8nJsonInput] = useState<string>('');
 
-  // Role-Based Access Control helpers
+  // Role-Based Access Control helpers. The session carries effective
+  // permissions (built-in map or custom-role definition), so every guard
+  // below honors the owner's chosen responsibilities.
   const activeRole: UserRole = currentUser?.role || 'reporter';
-  const isReporter = activeRole === 'reporter';
-  const canPublishPosts =
-    activeRole === 'super_admin' || activeRole === 'agent_admin' || activeRole === 'editor';
-  const canAccess = (tab: AdminTab) => canAccessAdminTab(activeRole, tab);
+  const allowedTabs: AdminTab[] = currentUser?.allowedTabs || [];
+  const canPublishPosts = currentUser?.canPublish ?? false;
+  const draftOnly = !canPublishPosts;
+  const canAccess = (tab: AdminTab) => allowedTabs.includes(tab);
+
+  // If permissions change (or a custom role has no overview), land on the
+  // first section this account may actually open.
+  useEffect(() => {
+    if (currentUser && allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) {
+      setActiveTab(allowedTabs[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, activeTab]);
 
   const handleLogout = async () => {
     try {
@@ -274,7 +285,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
 
     setCurrentUser(session);
-    setActiveTab('overview');
+    setActiveTab(session.allowedTabs[0] || 'overview');
     setLoginPassword('');
     showToast(
       isBn ? `স্বাগতম ${session.name} (${session.roleLabel || session.role})` : `Welcome ${session.name} (${session.roleLabel || session.role})`
@@ -365,8 +376,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       return;
     }
 
-    // Reporters are restricted to saving drafts only (cannot publish directly)
-    const enforcedStatus: 'published' | 'draft' = isReporter
+    // Accounts without publish power are restricted to drafts only
+    const enforcedStatus: 'published' | 'draft' = draftOnly
       ? 'draft'
       : editingPost.status === 'draft'
       ? 'draft'
@@ -383,7 +394,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             ? ({
                 ...p,
                 ...editingPost,
-                status: isReporter ? 'draft' : enforcedStatus,
+                status: draftOnly ? 'draft' : enforcedStatus,
                 updated_at: now
               } as NewsPost)
             : p
@@ -407,7 +418,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           author: {
             name_bn: currentUser?.name || 'স্টাফ রিপোর্টার',
             name_en: 'Staff Reporter',
-            role: currentUser?.role || 'reporter'
+            role: currentUser?.roleLabel || currentUser?.role || 'reporter'
           },
           source_name: editingPost.source_name || 'এলাকালেন্স নিজস্ব সূত্র',
           source_url: editingPost.source_url || '',
@@ -778,8 +789,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // and the same row shows up in Supabase automatically (two-way sync:
   // rows added in Supabase Table Editor appear on the site on next load).
   const handleAddStaff = async (
-    newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>
+    newStaff: NewStaffInput
   ): Promise<{ ok: boolean; error?: string }> => {
+    // Validate the custom-role definition before creating any account.
+    const customRoleDef = newStaff.is_custom_role
+      ? sanitizeCustomRoleDef(newStaff.customRoleDef)
+      : null;
+    if (newStaff.is_custom_role) {
+      if (!customRoleDef || customRoleDef.tabs.length === 0) {
+        return {
+          ok: false,
+          error: isBn
+            ? 'কাস্টম রোলের জন্য কমপক্ষে একটি বিভাগের দায়িত্ব নির্বাচন করুন।'
+            : 'Select at least one section for the custom role.'
+        };
+      }
+      if (isReservedCustomRoleName(customRoleDef.name)) {
+        return {
+          ok: false,
+          error: isBn
+            ? 'এই নামটি বিল্ট-ইন রোলের জন্য সংরক্ষিত — অন্য নাম দিন।'
+            : 'That name is reserved for a built-in role — please choose another name.'
+        };
+      }
+    }
     const authResult = await createStaffAuthAccount(
       newStaff.email.trim().toLowerCase(),
       newStaff.password || ''
@@ -799,7 +832,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     };
     onUpdateData((prev) => ({
       ...prev,
-      staff_users: [...(prev.staff_users || []), created]
+      staff_users: [...(prev.staff_users || []), created],
+      // Save/update the custom-role definition in site settings so the
+      // panel enforces these responsibilities for everyone with the role.
+      settings: customRoleDef
+        ? {
+            ...prev.settings,
+            customRoles: upsertCustomRoleDef(prev.settings.customRoles, customRoleDef)
+          }
+        : prev.settings
     }));
     showToast(
       isBn
@@ -865,7 +906,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         onUpdateData(() => ({
           ...imported,
           posts: importedPosts,
-          news_posts: importedPosts
+          news_posts: importedPosts,
+          settings: {
+            ...imported.settings,
+            customRoles: sanitizeCustomRoles(imported.settings?.customRoles)
+          }
         }));
         showToast(isBn ? 'ব্যাকআপ সফলভাবে রিস্টোর করা হয়েছে!' : 'Backup restored successfully!');
       } catch (err: any) {
@@ -1037,7 +1082,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           lang={adminLang}
           onLanguageChange={handleAdminLangChange}
           onSelectTab={(tab) => {
-            if (canAccessAdminTab(activeRole, tab)) {
+            if (canAccess(tab)) {
               setActiveTab(tab);
             }
           }}
@@ -1059,20 +1104,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         {/* Right Main Content Panel */}
         <div className="flex-1 bg-slate-900 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {/* 1. OVERVIEW DASHBOARD */}
-          {activeTab === 'overview' && (
+          {canAccess('overview') && activeTab === 'overview' && (
             <DashboardOverview
               data={data}
               activeRole={activeRole}
+              allowedTabs={allowedTabs}
+              canPublish={canPublishPosts}
               roleLabel={currentUser.roleLabel}
               lang={adminLang}
               onLanguageChange={handleAdminLangChange}
               onSelectTab={(tab) => {
-                if (canAccessAdminTab(activeRole, tab)) {
+                if (canAccess(tab)) {
                   setActiveTab(tab);
                 }
               }}
               onQuickCreatePost={() => {
-                setEditingPost(isReporter ? { status: 'draft' } : { status: 'published' });
+                setEditingPost(draftOnly ? { status: 'draft' } : { status: 'published' });
                 setActiveTab('news');
               }}
               onQuickCreateInfo={() => {
@@ -1083,6 +1130,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onExportNetlify={handleExportNetlify}
               onCloseAdmin={onClose}
             />
+          )}
+
+          {allowedTabs.length === 0 && (
+            <div className="bg-slate-800/80 border border-amber-500/40 rounded-2xl p-8 text-center space-y-2 max-w-xl mx-auto my-10">
+              <h2 className="text-lg font-bold text-white">
+                {isBn ? 'কোনো বিভাগের অনুমতি নেই' : 'No section access'}
+              </h2>
+              <p className="text-xs text-slate-300">
+                {isBn
+                  ? 'আপনার রোলের জন্য এখনো কোনো বিভাগের দায়িত্ব নির্ধারণ করা হয়নি। Super Admin-এর সাথে যোগাযোগ করুন।'
+                  : 'No sections have been assigned to your role yet. Please contact the Super Admin.'}
+              </p>
+            </div>
           )}
 
           {/* 2. NEWS POST MANAGER */}
@@ -1100,12 +1160,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </p>
                 </div>
                 <button
-                  onClick={() => setEditingPost(isReporter ? { status: 'draft' } : { status: 'published' })}
+                  onClick={() => setEditingPost(draftOnly ? { status: 'draft' } : { status: 'published' })}
                   className="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>
-                    {isReporter
+                    {draftOnly
                       ? isBn
                         ? 'নতুন ড্রাফট লিখুন'
                         : 'Write New Draft'
@@ -1116,19 +1176,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </button>
               </div>
 
-              {isReporter && (
+              {draftOnly && (
                 <div className="bg-amber-950/60 border border-amber-500/40 rounded-xl px-4 py-3 text-xs text-amber-200 flex items-center gap-2.5">
                   <Info className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>
                     {isBn ? (
                       <>
-                        <strong className="text-amber-300">রিপোর্টার মোড (Draft Only):</strong> আপনি শুধুমাত্র{' '}
-                        <strong>ড্রাফট (Draft)</strong> হিসেবে প্রতিবেদন সেভ করতে পারবেন। সরাসরি পাবলিশ করার অনুমতি শুধুমাত্র Editor এবং Super Admin-এর রয়েছে।
+                        <strong className="text-amber-300">ড্রাফট মোড (Draft Only):</strong> আপনার রোলে সরাসরি পাবলিশের অনুমতি নেই, তাই প্রতিবেদন শুধুমাত্র{' '}
+                        <strong>ড্রাফট (Draft)</strong> হিসেবে সেভ হবে।
                       </>
                     ) : (
                       <>
-                        <strong className="text-amber-300">Reporter Mode (Draft Only):</strong> You can save articles only as{' '}
-                        <strong>Drafts</strong>. Direct publishing requires Editor or Super Admin approval.
+                        <strong className="text-amber-300">Draft Mode:</strong> Your role has no direct-publish
+                        permission, so articles save only as <strong>Drafts</strong>.
                       </>
                     )}
                   </span>
@@ -3036,6 +3096,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <UserManagementPage
               currentUserRole={currentUser?.role}
               staffUsers={adminStaffUsers}
+              customRoles={data.settings.customRoles || []}
               onAddStaff={handleAddStaff}
               onToggleStatus={handleToggleStaffStatus}
               onDeleteStaff={handleDeleteStaff}
@@ -3318,8 +3379,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                   <div className="text-[11px] text-slate-400">
                     {isBn
-                      ? 'Editor বা Super Admin হিসেবে সরাসরি পাবলিশ অথবা ড্রাফট হিসেবে সংরক্ষণ করতে পারেন'
-                      : 'As an Editor or Super Admin, publish directly or save as a draft'}
+                      ? 'আপনার রোলে সরাসরি পাবলিশের অনুমতি আছে — পাবলিশ অথবা ড্রাফট হিসেবে সংরক্ষণ করতে পারেন'
+                      : 'Your role can publish directly or save as a draft'}
                   </div>
                 </div>
                 <select
@@ -3347,7 +3408,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     </>
                   ) : (
                     <>
-                      <strong>Reporter Mode:</strong> Direct publishing is restricted. Your article will be saved as a <strong>Draft</strong>.
+                      <strong>Draft Mode:</strong> Your role cannot publish directly. Your article will be saved as a <strong>Draft</strong>.
                     </>
                   )}
                 </span>
@@ -3365,12 +3426,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <button
                 type="submit"
                 className={`px-5 py-2 text-white rounded font-bold cursor-pointer ${
-                  isReporter
+                  draftOnly
                     ? 'bg-amber-600 hover:bg-amber-500'
                     : 'bg-sky-600 hover:bg-sky-500'
                 }`}
               >
-                {isReporter
+                {draftOnly
                   ? isBn ? 'ড্রাফট হিসেবে সেভ করুন' : 'Save as Draft'
                   : editingPost.status === 'draft'
                   ? isBn ? 'ড্রাফট সংরক্ষণ করুন' : 'Save Draft'

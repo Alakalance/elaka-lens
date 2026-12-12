@@ -8,11 +8,30 @@ import {
   NewsPost,
   N8nImportPayload,
   SiteDataState,
+  SiteSettings,
   StaffUser
 } from '../types';
 import { supabase } from '../lib/supabase';
+import { sanitizeCustomRoles } from '../utils/adminPermissions';
 
 const STORAGE_KEY = 'elakalens_site_data_v1';
+
+/**
+ * Merge stored settings over the built-in defaults so older saves (which
+ * predate fields like customRoles) load cleanly, and sanitize custom-role
+ * definitions coming from localStorage / Supabase / backup imports.
+ */
+function normalizeSettings(settings: Partial<SiteSettings> | null | undefined): SiteSettings {
+  const defaults = INITIAL_SITE_DATA.settings;
+  const raw = settings || {};
+  return {
+    ...defaults,
+    ...raw,
+    social: { ...defaults.social, ...(raw.social || {}) },
+    seo: { ...defaults.seo, ...(raw.seo || {}) },
+    customRoles: sanitizeCustomRoles(raw.customRoles)
+  };
+}
 
 export function loadSiteData(): SiteDataState {
   try {
@@ -72,7 +91,7 @@ export function loadSiteData(): SiteDataState {
             popunder: { ...INITIAL_SITE_DATA.ads.popunder, ...(parsed.ads?.popunder || {}) },
             social_bar: { ...INITIAL_SITE_DATA.ads.social_bar, ...(parsed.ads?.social_bar || {}) }
           },
-          settings: parsed.settings || INITIAL_SITE_DATA.settings,
+          settings: normalizeSettings(parsed.settings),
           n8n_inbox: Array.isArray(parsed.n8n_inbox) ? parsed.n8n_inbox : (INITIAL_SITE_DATA.n8n_inbox || []),
           ad_proposals: Array.isArray(parsed.ad_proposals) ? parsed.ad_proposals : (INITIAL_SITE_DATA.ad_proposals || []),
           community_requests: Array.isArray(parsed.community_requests)
@@ -110,7 +129,7 @@ export function saveSiteData(data: SiteDataState): void {
       community_requests: data.community_requests || [],
       staff_users: data.staff_users || [],
       ads: data.ads || INITIAL_SITE_DATA.ads,
-      settings: data.settings || INITIAL_SITE_DATA.settings
+      settings: normalizeSettings(data.settings)
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   } catch (err) {
@@ -439,7 +458,7 @@ export async function loadSiteDataFromSupabase(): Promise<SiteDataState | null> 
       businesses: (bizRes.data ?? []).length > 0 ? (bizRes.data as DbRow[]).map(rowToBusiness) : INITIAL_SITE_DATA.businesses,
       comments: (commentsRes.data ?? []).map(rowToComment),
       ads: settingsRow?.ads ?? INITIAL_SITE_DATA.ads,
-      settings: settingsRow?.settings ?? INITIAL_SITE_DATA.settings,
+      settings: normalizeSettings(settingsRow?.settings),
       n8n_inbox: (inboxRes.data ?? []).map((row: DbRow) => ({
         ...((row.payload ?? {}) as N8nImportPayload),
         id: String(row.id),
@@ -507,7 +526,7 @@ export async function saveSiteDataToSupabase(data: SiteDataState): Promise<boole
       supabase.from('comments').upsert(comments, { onConflict: 'id' }),
       supabase.from('staff_users').upsert(staff, { onConflict: 'id' }),
       supabase.from('site_settings').upsert(
-        { id: 'site', settings: data.settings, ads: data.ads },
+        { id: 'site', settings: normalizeSettings(data.settings), ads: data.ads },
         { onConflict: 'id' }
       ),
       supabase.from('n8n_inbox').upsert(inbox, { onConflict: 'id' }),

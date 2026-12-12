@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
-import { Language, StaffUser, UserRole } from '../../types';
+import { AdminTab, CustomRoleDef, Language, NewStaffInput, StaffUser, UserRole } from '../../types';
+import {
+  findCustomRoleDef,
+  isReservedCustomRoleName,
+  normalizeCustomRoleName
+} from '../../utils/adminPermissions';
 import { toBengaliDigits } from '../../utils/calendarHelpers';
 import {
   Users,
@@ -22,9 +27,8 @@ interface UserManagementPageProps {
   currentUserRole?: UserRole;
   lang?: Language;
   staffUsers: StaffUser[];
-  onAddStaff: (
-    newStaff: Omit<StaffUser, 'id' | 'created_at' | 'status'>
-  ) => Promise<{ ok: boolean; error?: string }>;
+  customRoles?: CustomRoleDef[];
+  onAddStaff: (newStaff: NewStaffInput) => Promise<{ ok: boolean; error?: string }>;
   onToggleStatus: (id: string) => void;
   onDeleteStaff: (id: string) => void;
 }
@@ -35,10 +39,28 @@ interface UserManagementPageProps {
 const DEFAULT_ROLES = ['এজেন্ট অ্যাডমিন', 'Editor', 'Reporter', 'Ad Manager'] as const;
 const CUSTOM_ROLE_OPTION = 'Custom Role';
 
+// Sections the owner can assign to a custom role. 'user_management' is
+// deliberately absent: staff management stays Super Admin only.
+const CUSTOM_ROLE_SECTIONS: Array<{ tab: AdminTab; labelBn: string; labelEn: string }> = [
+  { tab: 'overview', labelBn: 'ড্যাশবোর্ড', labelEn: 'Dashboard' },
+  { tab: 'news', labelBn: 'সংবাদ ও প্রতিবেদন', labelEn: 'News & Reports' },
+  { tab: 'local_info', labelBn: 'লোকাল ইনফো হাব', labelEn: 'Local Info Hub' },
+  { tab: 'business', labelBn: 'ব্যবসা প্রতিষ্ঠান', labelEn: 'Business Directory' },
+  { tab: 'ads', labelBn: 'বিজ্ঞাপন', labelEn: 'Advertisements' },
+  { tab: 'ad_proposals', labelBn: 'বিজ্ঞাপন প্রস্তাব', labelEn: 'Ad Proposals' },
+  { tab: 'community_requests', labelBn: 'কমিউনিটি রিকোয়েস্ট', labelEn: 'Community Requests' },
+  { tab: 'n8n', labelBn: 'DeepSeek ইনবক্স', labelEn: 'DeepSeek Inbox' },
+  { tab: 'comments', labelBn: 'মন্তব্য', labelEn: 'Comments' },
+  { tab: 'settings', labelBn: 'সাইট সেটিংস', labelEn: 'Site Settings' },
+  { tab: 'export', labelBn: 'ব্যাকআপ', labelEn: 'Backup' }
+];
+const DEFAULT_CUSTOM_TABS: AdminTab[] = ['overview', 'news'];
+
 export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   currentUserRole,
   lang = 'bn',
   staffUsers,
+  customRoles = [],
   onAddStaff,
   onToggleStatus,
   onDeleteStaff
@@ -53,6 +75,11 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [selectedRole, setSelectedRole] = useState<string>('Editor');
   const [customRole, setCustomRole] = useState('');
+  const [customTabs, setCustomTabs] = useState<AdminTab[]>(DEFAULT_CUSTOM_TABS);
+  const [customCanPublish, setCustomCanPublish] = useState(false);
+  // Name of the existing definition currently prefilled into the form, so
+  // renaming away from it resets to the new-role defaults.
+  const [prefilledRoleName, setPrefilledRoleName] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,6 +111,43 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   }
 
   const isCustomRoleSelected = selectedRole === CUSTOM_ROLE_OPTION;
+  const existingCustomDef = isCustomRoleSelected ? findCustomRoleDef(customRoles, customRole) : null;
+
+  const resetCustomRoleForm = () => {
+    setCustomRole('');
+    setCustomTabs(DEFAULT_CUSTOM_TABS);
+    setCustomCanPublish(false);
+    setPrefilledRoleName(null);
+  };
+
+  const handleCustomRoleNameChange = (value: string) => {
+    setCustomRole(value);
+    const def = findCustomRoleDef(customRoles, value);
+    if (
+      def &&
+      (!prefilledRoleName ||
+        normalizeCustomRoleName(prefilledRoleName) !== normalizeCustomRoleName(def.name))
+    ) {
+      // Existing role: prefill its responsibilities; saving updates the
+      // definition for everyone who holds this role.
+      setCustomTabs([...def.tabs]);
+      setCustomCanPublish(def.canPublish);
+      setPrefilledRoleName(def.name);
+    } else if (
+      prefilledRoleName &&
+      normalizeCustomRoleName(value) !== normalizeCustomRoleName(prefilledRoleName)
+    ) {
+      setCustomTabs(DEFAULT_CUSTOM_TABS);
+      setCustomCanPublish(false);
+      setPrefilledRoleName(null);
+    }
+  };
+
+  const toggleCustomTab = (tab: AdminTab, checked: boolean) => {
+    setCustomTabs((prev) =>
+      checked ? [...prev, tab] : prev.filter((item) => item !== tab)
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +178,22 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       );
       return;
     }
+    if (isCustomRoleSelected && isReservedCustomRoleName(finalRole)) {
+      setFormError(
+        isBn
+          ? 'এই নামটি বিল্ট-ইন রোলের জন্য সংরক্ষিত — অন্য নাম দিন।'
+          : 'That name is reserved for a built-in role — please choose another name.'
+      );
+      return;
+    }
+    if (isCustomRoleSelected && customTabs.length === 0) {
+      setFormError(
+        isBn
+          ? 'কাস্টম রোলের জন্য কমপক্ষে একটি বিভাগের দায়িত্ব নির্বাচন করুন।'
+          : 'Select at least one section for the custom role.'
+      );
+      return;
+    }
 
     const emailExists = staffUsers.some(
       (u) => u.email.trim().toLowerCase() === trimmedEmail
@@ -134,7 +214,10 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
       email: trimmedEmail,
       password,
       role: finalRole,
-      is_custom_role: isCustomRoleSelected
+      is_custom_role: isCustomRoleSelected,
+      customRoleDef: isCustomRoleSelected
+        ? { name: finalRole, tabs: [...customTabs], canPublish: customCanPublish }
+        : undefined
     });
     setIsSubmitting(false);
 
@@ -157,7 +240,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
     setEmail('');
     setPassword('');
     setSelectedRole('Editor');
-    setCustomRole('');
+    resetCustomRoleForm();
     setShowPassword(false);
   };
 
@@ -203,7 +286,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
             {isBn
-              ? 'শুধুমাত্র সুপার অ্যাডমিনের জন্য — নতুন স্টাফ যুক্ত করুন, ডিফল্ট বা কাস্টম রোল নির্ধারণ করুন এবং অ্যাকাউন্ট নিয়ন্ত্রণ করুন'
+              ? 'শুধুমাত্র সুপার অ্যাডমিনের জন্য — নতুন স্টাফ যুক্ত করুন, ডিফল্ট বা দায়িত্বসহ কাস্টম রোল নির্ধারণ করুন এবং অ্যাকাউন্ট নিয়ন্ত্রণ করুন'
               : 'Super Admin Exclusive — Add staff members, assign default or custom roles, and manage access'}
           </p>
         </div>
@@ -316,7 +399,7 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                   const next = e.target.value;
                   setSelectedRole(next);
                   if (next !== CUSTOM_ROLE_OPTION) {
-                    setCustomRole('');
+                    resetCustomRoleForm();
                   }
                 }}
                 className="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-3 py-2.5 text-white outline-none transition cursor-pointer"
@@ -330,33 +413,98 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
               </select>
             </div>
 
-            {/* Conditional Custom Role Text Field */}
+            {/* Conditional Custom Role: name + owner-defined responsibilities */}
             {isCustomRoleSelected && (
-              <div className="space-y-1.5 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded-xl p-3.5 animate-fade-in">
-                <label className="font-bold text-fuchsia-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div className="space-y-3 bg-fuchsia-950/25 border border-fuchsia-500/40 rounded-xl p-3.5 animate-fade-in">
+                <div className="space-y-1.5">
+                  <label className="font-bold text-fuchsia-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {isBn ? 'Custom Role Name (নতুন পদের নাম লিখুন) *' : 'Custom Role Name *'}
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={customRole}
+                    onChange={(e) => handleCustomRoleNameChange(e.target.value)}
+                    list="custom-role-names"
+                    placeholder={
+                      isBn
+                        ? 'যেমন: Sub-Editor, Photo Journalist, Fact Checker...'
+                        : 'e.g. Sub-Editor, Photo Journalist, Fact Checker...'
+                    }
+                    className="w-full bg-slate-950 border border-fuchsia-500/50 focus:border-fuchsia-400 rounded-lg px-3 py-2.5 text-white placeholder-slate-500 outline-none transition"
+                  />
+                  <datalist id="custom-role-names">
+                    {customRoles.map((def) => (
+                      <option key={def.name} value={def.name} />
+                    ))}
+                  </datalist>
+                  <p className="text-[11px] text-slate-400">
+                    {existingCustomDef
+                      ? isBn
+                        ? 'এই নামে রোল ইতিমধ্যে আছে — নিচের দায়িত্বগুলো ওই রোলের বর্তমান ক্ষমতা। সেভ করলে এই রোলের সবার জন্য দায়িত্ব আপডেট হবে।'
+                        : 'This role already exists — the responsibilities below are its current powers. Saving updates them for everyone with this role.'
+                      : isBn
+                        ? 'নাম অনুযায়ী প্যানেল এই রোলকে চিনবে। নিচে ঠিক করে দিন এই পদে থাকা ব্যক্তি কোন কোন বিভাগে কাজ করতে পারবেন।'
+                        : 'The panel recognizes this role by name. Choose below which sections this person may work in.'}
+                  </p>
+                </div>
+
+                <fieldset className="space-y-2">
+                  <legend className="font-bold text-slate-200">
+                    {isBn ? 'দায়িত্ব ও ক্ষমতা (কোন বিভাগে প্রবেশ পাবেন)' : 'Responsibilities (section access)'}
+                  </legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {CUSTOM_ROLE_SECTIONS.map((section) => (
+                      <label
+                        key={section.tab}
+                        className="flex items-center gap-2 bg-slate-950/60 border border-slate-700/70 rounded-lg px-2.5 py-2 cursor-pointer hover:border-fuchsia-500/50 transition"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={customTabs.includes(section.tab)}
+                          onChange={(e) => toggleCustomTab(section.tab, e.target.checked)}
+                          className="accent-fuchsia-500 w-3.5 h-3.5 shrink-0"
+                        />
+                        <span className="text-slate-200 font-medium">
+                          {isBn ? section.labelBn : section.labelEn}
+                        </span>
+                      </label>
+                    ))}
+                    <label className="flex items-center gap-2 bg-slate-950/40 border border-slate-800 rounded-lg px-2.5 py-2 opacity-60 cursor-not-allowed">
+                      <input type="checkbox" checked={false} disabled className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-slate-400 font-medium">
+                        {isBn ? 'ইউজার ম্যানেজমেন্ট' : 'User Management'}
+                        <span className="block text-[10px] text-slate-500">
+                          {isBn ? 'শুধুমাত্র Super Admin-এর জন্য' : 'Super Admin only'}
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <label className="flex items-center justify-between gap-3 bg-slate-950/60 border border-slate-700/70 rounded-lg px-3 py-2.5 cursor-pointer">
                   <span>
-                    {isBn ? 'Custom Role Name (নতুন পদের নাম লিখুন) *' : 'Custom Role Name *'}
+                    <span className="block font-bold text-slate-200">
+                      {isBn ? 'সরাসরি পাবলিশ করতে পারবে' : 'Can publish directly'}
+                    </span>
+                    <span className="block text-[11px] text-slate-400">
+                      {isBn
+                        ? 'বন্ধ থাকলে সংবাদ শুধু ড্রাফট হিসেবে সেভ হবে'
+                        : 'When off, stories save as drafts only'}
+                    </span>
                   </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={customCanPublish}
+                    onChange={(e) => setCustomCanPublish(e.target.checked)}
+                    className="accent-fuchsia-500 w-4 h-4 shrink-0"
+                  />
                 </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={customRole}
-                  onChange={(e) => setCustomRole(e.target.value)}
-                  placeholder={
-                    isBn
-                      ? 'যেমন: Sub-Editor, Photo Journalist, Fact Checker...'
-                      : 'e.g. Sub-Editor, Photo Journalist, Fact Checker...'
-                  }
-                  className="w-full bg-slate-950 border border-fuchsia-500/50 focus:border-fuchsia-400 rounded-lg px-3 py-2.5 text-white placeholder-slate-500 outline-none transition"
-                />
-                <p className="text-[11px] text-slate-400">
-                  {isBn
-                    ? 'অ্যাডমিনের ইচ্ছামতো যেকোনো কাস্টম পদবি তৈরি হয়ে সরাসরি স্টাফ প্রোফাইলে যুক্ত হবে।'
-                    : 'Any custom role entered here will be saved directly onto the staff profile.'}
-                </p>
               </div>
             )}
 
@@ -434,6 +582,21 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${getRoleBadgeClasses(user)}`}>
                           {user.is_custom_role ? `✨ ${user.role} (Custom)` : user.role}
                         </span>
+                        {user.is_custom_role &&
+                          (() => {
+                            const def = findCustomRoleDef(customRoles, user.role);
+                            return (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-fuchsia-950/60 text-fuchsia-300 border border-fuchsia-500/30 tabular-nums">
+                                {def
+                                  ? isBn
+                                    ? `${fmt(def.tabs.length)}টি বিভাগ · ${def.canPublish ? 'পাবলিশ পারবে' : 'শুধু ড্রাফট'}`
+                                    : `${fmt(def.tabs.length)} sections · ${def.canPublish ? 'can publish' : 'draft only'}`
+                                  : isBn
+                                    ? 'দায়িত্ব নির্ধারণ নেই · Reporter ক্ষমতা'
+                                    : 'No definition · Reporter powers'}
+                              </span>
+                            );
+                          })()}
                         <span
                           className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                             user.status === 'active'

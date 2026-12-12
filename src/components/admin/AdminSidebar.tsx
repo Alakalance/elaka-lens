@@ -1,5 +1,6 @@
 import React from 'react';
-import { Language, UserRole } from '../../types';
+import { AdminTab, Language, UserRole } from '../../types';
+import { canAccessAdminTab } from '../../utils/adminPermissions';
 import { toBengaliDigits } from '../../utils/calendarHelpers';
 import {
   X,
@@ -21,59 +22,8 @@ import {
   Languages
 } from 'lucide-react';
 
-export type AdminTab =
-  | 'overview'
-  | 'news'
-  | 'local_info'
-  | 'business'
-  | 'ads'
-  | 'ad_proposals'
-  | 'community_requests'
-  | 'n8n'
-  | 'comments'
-  | 'user_management'
-  | 'settings'
-  | 'export';
-
-export const ROLE_ALLOWED_TABS: Record<UserRole, AdminTab[]> = {
-  super_admin: [
-    'overview',
-    'news',
-    'local_info',
-    'business',
-    'ads',
-    'ad_proposals',
-    'community_requests',
-    'n8n',
-    'comments',
-    'user_management',
-    'settings',
-    'export'
-  ],
-  // এজেন্ট অ্যাডমিন: full site power like Super Admin, except staff/user
-  // management, which stays Super Admin only.
-  agent_admin: [
-    'overview',
-    'news',
-    'local_info',
-    'business',
-    'ads',
-    'ad_proposals',
-    'community_requests',
-    'n8n',
-    'comments',
-    'settings',
-    'export'
-  ],
-  editor: ['overview', 'news', 'local_info', 'business', 'n8n', 'comments'],
-  reporter: ['overview', 'news'],
-  ad_manager: ['overview', 'ads', 'ad_proposals', 'community_requests']
-};
-
-export function canAccessAdminTab(role: UserRole | undefined, tab: AdminTab): boolean {
-  if (!role) return false;
-  return ROLE_ALLOWED_TABS[role].includes(tab);
-}
+export type { AdminTab };
+export { ROLE_ALLOWED_TABS, canAccessAdminTab } from '../../utils/adminPermissions';
 
 export interface RoleMeta {
   role: UserRole;
@@ -128,7 +78,14 @@ export const TEAM_ROLES_META: RoleMeta[] = [
 ];
 
 interface AdminSidebarProps {
-  currentUser: { name: string; email?: string; role: UserRole; roleLabel?: string } | null;
+  currentUser: {
+    name: string;
+    email?: string;
+    role: UserRole;
+    roleLabel?: string;
+    allowedTabs?: AdminTab[];
+    isCustomRole?: boolean;
+  } | null;
   activeTab: AdminTab;
   lang: Language;
   onLanguageChange: (lang: Language) => void;
@@ -162,10 +119,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const fmt = (n: number) => (isBn ? toBengaliDigits(n) : String(n));
 
   const role: UserRole = currentUser?.role || 'reporter';
-  const activeMeta = TEAM_ROLES_META.find((r) => r.role === role) || TEAM_ROLES_META[0];
+  const builtInMeta = TEAM_ROLES_META.find((r) => r.role === role) || TEAM_ROLES_META[0];
+  const activeMeta = currentUser?.isCustomRole
+    ? {
+        ...builtInMeta,
+        pillClass: 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40'
+      }
+    : builtInMeta;
   const displayRoleLabel = currentUser?.roleLabel || activeMeta.label;
 
-  const allowed = (tab: AdminTab) => canAccessAdminTab(role, tab);
+  // Session permissions win (custom roles carry their own tab list);
+  // built-in roles fall back to the static role map.
+  const allowed = (tab: AdminTab) =>
+    currentUser?.allowedTabs ? currentUser.allowedTabs.includes(tab) : canAccessAdminTab(role, tab);
 
   return (
     <div className="w-full md:w-64 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0">

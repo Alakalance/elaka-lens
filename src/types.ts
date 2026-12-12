@@ -3,6 +3,31 @@ export type ThemeMode = 'dark' | 'light';
 
 export type UserRole = 'super_admin' | 'agent_admin' | 'editor' | 'reporter' | 'ad_manager';
 
+export type AdminTab =
+  | 'overview'
+  | 'news'
+  | 'local_info'
+  | 'business'
+  | 'ads'
+  | 'ad_proposals'
+  | 'community_requests'
+  | 'n8n'
+  | 'comments'
+  | 'user_management'
+  | 'settings'
+  | 'export';
+
+/**
+ * Owner-defined staff role. Definitions live in
+ * site_settings.settings.customRoles (no schema change). `tabs` never
+ * contains 'user_management' — staff management stays Super Admin only.
+ */
+export interface CustomRoleDef {
+  name: string;
+  tabs: AdminTab[];
+  canPublish: boolean;
+}
+
 export interface LocationHierarchy {
   country?: string;
   division: string;
@@ -209,6 +234,7 @@ export interface SiteSettings {
     facebook_app_id?: string;
   };
   breaking_ticker_active: boolean;
+  customRoles?: CustomRoleDef[];
 }
 
 export interface N8nImportPayload {
@@ -297,4 +323,9 @@ export interface SiteDataState {
   comments: CommentItem[];
   settings: SiteSettings;
   n8n_inbox: (N8nImportPayload & { id: string; received_at: string })[];
+}
+
+
+export interface NewStaffInput extends Omit<StaffUser, 'id' | 'created_at' | 'status'> {
+  customRoleDef?: CustomRoleDef;
 }
