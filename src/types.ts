@@ -235,6 +235,12 @@ export interface SiteSettings {
   };
   breaking_ticker_active: boolean;
   customRoles?: CustomRoleDef[];
+  /**
+   * Last-seen activity per admin/staff account: normalized email -> ISO
+   * timestamp, updated on login + heartbeat while the panel is open.
+   * Stored here (site_settings.settings jsonb) to avoid a schema change.
+   */
+  staffActivity?: Record<string, string>;
 }
 
 export interface N8nImportPayload {

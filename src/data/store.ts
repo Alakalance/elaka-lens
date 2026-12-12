@@ -13,6 +13,12 @@ import {
 } from '../types';
 import { supabase } from '../lib/supabase';
 import { sanitizeCustomRoles } from '../utils/adminPermissions';
+import {
+  StaffActivityMap,
+  mergeStaffActivity,
+  normalizeActivityEmail,
+  sanitizeStaffActivity
+} from '../utils/staffActivity';
 
 const STORAGE_KEY = 'elakalens_site_data_v1';
 
@@ -29,7 +35,8 @@ function normalizeSettings(settings: Partial<SiteSettings> | null | undefined): 
     ...raw,
     social: { ...defaults.social, ...(raw.social || {}) },
     seo: { ...defaults.seo, ...(raw.seo || {}) },
-    customRoles: sanitizeCustomRoles(raw.customRoles)
+    customRoles: sanitizeCustomRoles(raw.customRoles),
+    staffActivity: sanitizeStaffActivity(raw.staffActivity)
   };
 }
 
@@ -475,6 +482,80 @@ export async function loadSiteDataFromSupabase(): Promise<SiteDataState | null> 
 }
 
 /**
+ * Record that an admin/staff account is active right now (login + panel
+ * heartbeat). Targeted read-modify-write of ONLY the site_settings row's
+ * settings jsonb: fetch the stored settings, merge this email's timestamp
+ * into settings.staffActivity, write the settings back untouched
+ * otherwise. This never routes through the whole-state save, so it cannot
+ * prune other tables or clobber other settings. Returns the merged
+ * activity map, or null when Supabase is unavailable / the write failed —
+ * callers treat failure as silent (activity tracking must never block
+ * panel use).
+ */
+export async function recordStaffActivity(email: string): Promise<StaffActivityMap | null> {
+  if (!supabase) return null;
+  const normalizedEmail = normalizeActivityEmail(email);
+  if (!normalizedEmail.includes('@')) return null;
+  try {
+    const { data: row, error: readError } = await supabase
+      .from('site_settings')
+      .select('settings')
+      .eq('id', 'site')
+      .maybeSingle();
+    if (readError) return null;
+
+    const nowIso = new Date().toISOString();
+    const existingSettings = ((row as DbRow | null)?.settings ?? {}) as Record<string, any>;
+    const staffActivity = mergeStaffActivity(existingSettings.staffActivity, {
+      [normalizedEmail]: nowIso
+    });
+    const mergedSettings = { ...existingSettings, staffActivity };
+
+    if (row) {
+      const { error } = await supabase
+        .from('site_settings')
+        .update({ settings: mergedSettings })
+        .eq('id', 'site');
+      if (error) return null;
+    } else {
+      // No settings row yet (fresh install): create it the same way the
+      // whole-state save would, with defaults plus this activity entry.
+      const { error } = await supabase.from('site_settings').upsert(
+        {
+          id: 'site',
+          settings: { ...normalizeSettings(undefined), staffActivity },
+          ads: INITIAL_SITE_DATA.ads
+        },
+        { onConflict: 'id' }
+      );
+      if (error) return null;
+    }
+    return staffActivity;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch just the staff last-seen map (for refreshing User Management
+ * without reloading the whole site state). Null on any failure.
+ */
+export async function fetchStaffActivity(): Promise<StaffActivityMap | null> {
+  if (!supabase) return null;
+  try {
+    const { data: row, error } = await supabase
+      .from('site_settings')
+      .select('settings')
+      .eq('id', 'site')
+      .maybeSingle();
+    if (error || !row) return null;
+    return sanitizeStaffActivity(((row as DbRow).settings ?? {}).staffActivity);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Upsert the whole site state to Supabase (insert new rows, update changed
  * ones, delete rows removed in the admin). Returns false when Supabase is
  * not configured or any write fails — localStorage always has the data.
@@ -519,6 +600,26 @@ export async function saveSiteDataToSupabase(data: SiteDataState): Promise<boole
       reviewed_at: item.reviewed_at ?? null
     }));
 
+    // Staff activity heartbeats write directly to the settings row, so
+    // this session's copy may be stale for other accounts. Merge the
+    // stored map (latest timestamp per email wins) before writing, so a
+    // whole-state save can never revert someone else's last-seen time.
+    const settingsToWrite = normalizeSettings(data.settings);
+    try {
+      const { data: existingRow } = await supabase
+        .from('site_settings')
+        .select('settings')
+        .eq('id', 'site')
+        .maybeSingle();
+      const storedActivity = ((existingRow as DbRow | null)?.settings ?? {}).staffActivity;
+      settingsToWrite.staffActivity = mergeStaffActivity(
+        storedActivity,
+        settingsToWrite.staffActivity
+      );
+    } catch {
+      // Merge is best-effort; fall through with the local copy.
+    }
+
     const results = await Promise.all([
       supabase.from('news_posts').upsert(posts, { onConflict: 'id' }),
       supabase.from('local_info').upsert(localInfo, { onConflict: 'id' }),
@@ -526,7 +627,7 @@ export async function saveSiteDataToSupabase(data: SiteDataState): Promise<boole
       supabase.from('comments').upsert(comments, { onConflict: 'id' }),
       supabase.from('staff_users').upsert(staff, { onConflict: 'id' }),
       supabase.from('site_settings').upsert(
-        { id: 'site', settings: normalizeSettings(data.settings), ads: data.ads },
+        { id: 'site', settings: settingsToWrite, ads: data.ads },
         { onConflict: 'id' }
       ),
       supabase.from('n8n_inbox').upsert(inbox, { onConflict: 'id' }),

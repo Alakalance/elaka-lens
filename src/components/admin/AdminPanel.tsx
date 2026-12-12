@@ -39,7 +39,13 @@ import {
 } from '../CommunityRequestPortal';
 import { exportNetlifyZip } from '../../utils/zipExporter';
 import { supabase, SUPER_ADMIN_EMAIL, createStaffAuthAccount } from '../../lib/supabase';
-import { loadSiteDataFromSupabase } from '../../data/store';
+import { fetchStaffActivity, loadSiteDataFromSupabase, recordStaffActivity } from '../../data/store';
+import {
+  STAFF_ACTIVITY_HEARTBEAT_MS,
+  StaffActivityMap,
+  mergeStaffActivity,
+  sanitizeStaffActivity
+} from '../../utils/staffActivity';
 import {
   X,
   FileText,
@@ -124,6 +130,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   // Supabase Auth session — no auto-login and no passwords in code.
   // supabase-js persists the session itself after sign-in.
   const [currentUser, setCurrentUser] = useState<ActiveAdminSession | null>(null);
+
+  // Staff last-seen activity (settings.staffActivity). Heartbeat writes go
+  // straight to the settings row (targeted, see recordStaffActivity), so
+  // fresher values are kept here and merged over app state for display.
+  const [activityOverrides, setActivityOverrides] = useState<StaffActivityMap>({});
+  const lastActivityWriteRef = useRef<{ email: string; at: number } | null>(null);
 
   // Resolve a Supabase Auth user to an admin session: a staff row wins,
   // otherwise the configured Super Admin email is Super Admin.
@@ -290,6 +302,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, activeTab]);
 
+  // Record last-seen activity for whoever is logged in (Super Admin
+  // included): once when the session appears (login / restore), then a
+  // heartbeat every 5 minutes while the panel stays open, plus a ping
+  // when the tab becomes visible again. Writes are throttled to at most
+  // one per heartbeat interval per session and failures are silent.
+  const currentUserEmail = currentUser?.email;
+  useEffect(() => {
+    if (!currentUserEmail) return;
+    const email = currentUserEmail.trim().toLowerCase();
+    let cancelled = false;
+
+    const ping = () => {
+      const now = Date.now();
+      const last = lastActivityWriteRef.current;
+      if (last?.email === email && now - last.at < STAFF_ACTIVITY_HEARTBEAT_MS) return;
+      lastActivityWriteRef.current = { email, at: now };
+      void recordStaffActivity(email).then((map) => {
+        if (cancelled) return;
+        // Show our own freshness immediately even if the write failed
+        // (e.g. Supabase not configured — display-only then).
+        setActivityOverrides((prev) =>
+          mergeStaffActivity(prev, map ?? { [email]: new Date(now).toISOString() })
+        );
+      });
+    };
+
+    ping();
+    const timer = window.setInterval(ping, STAFF_ACTIVITY_HEARTBEAT_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') ping();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [currentUserEmail]);
+
+  // While Super Admin looks at User Management, refresh everyone's
+  // last-seen times from the settings row every minute so the online
+  // dots / relative times stay current without a page reload.
+  useEffect(() => {
+    if (!currentUser || activeTab !== 'user_management') return;
+    let cancelled = false;
+    const refresh = () => {
+      void fetchStaffActivity().then((map) => {
+        if (!cancelled && map) {
+          setActivityOverrides((prev) => mergeStaffActivity(prev, map));
+        }
+      });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [currentUser, activeTab]);
+
+  const staffActivity = mergeStaffActivity(data.settings.staffActivity, activityOverrides);
+
   const handleLogout = async () => {
     try {
       if (supabase) await supabase.auth.signOut();
@@ -297,6 +371,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       // Ignore sign-out errors
     }
     authRefreshRef.current = null;
+    lastActivityWriteRef.current = null;
     setCurrentUser(null);
     setActiveTab('overview');
     setLoginEmail('');
@@ -982,7 +1057,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           news_posts: importedPosts,
           settings: {
             ...imported.settings,
-            customRoles: sanitizeCustomRoles(imported.settings?.customRoles)
+            customRoles: sanitizeCustomRoles(imported.settings?.customRoles),
+            staffActivity: sanitizeStaffActivity(imported.settings?.staffActivity)
           }
         }));
         showToast(isBn ? 'ব্যাকআপ সফলভাবে রিস্টোর করা হয়েছে!' : 'Backup restored successfully!');
@@ -3170,6 +3246,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               currentUserRole={currentUser?.role}
               staffUsers={adminStaffUsers}
               customRoles={data.settings.customRoles || []}
+              staffActivity={staffActivity}
               onAddStaff={handleAddStaff}
               onToggleStatus={handleToggleStaffStatus}
               onDeleteStaff={handleDeleteStaff}

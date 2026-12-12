@@ -24,7 +24,8 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       canonical_url: 'https://elakalens.local/'
     },
     breaking_ticker_active: true,
-    customRoles: []
+    customRoles: [],
+    staffActivity: {}
   },
   posts: [
     {

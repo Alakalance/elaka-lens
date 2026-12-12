@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminTab, CustomRoleDef, Language, NewStaffInput, StaffUser, UserRole } from '../../types';
 import {
   findCustomRoleDef,
@@ -6,6 +6,12 @@ import {
   normalizeCustomRoleName
 } from '../../utils/adminPermissions';
 import { toBengaliDigits } from '../../utils/calendarHelpers';
+import {
+  StaffActivityMap,
+  formatLastActive,
+  isStaffOnline,
+  normalizeActivityEmail
+} from '../../utils/staffActivity';
 import {
   Users,
   UserPlus,
@@ -28,6 +34,8 @@ interface UserManagementPageProps {
   lang?: Language;
   staffUsers: StaffUser[];
   customRoles?: CustomRoleDef[];
+  /** Last-seen timestamps by normalized email (settings.staffActivity). */
+  staffActivity?: StaffActivityMap;
   onAddStaff: (newStaff: NewStaffInput) => Promise<{ ok: boolean; error?: string }>;
   onToggleStatus: (id: string) => void;
   onDeleteStaff: (id: string) => void;
@@ -61,12 +69,23 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
   lang = 'bn',
   staffUsers,
   customRoles = [],
+  staffActivity = {},
   onAddStaff,
   onToggleStatus,
   onDeleteStaff
 }) => {
   const isBn = lang === 'bn';
   const fmt = (n: number) => (isBn ? toBengaliDigits(n) : String(n));
+
+  // Tick every minute so relative last-active labels and online dots
+  // stay truthful while the page is open.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const lastSeenOf = (user: StaffUser) => staffActivity[normalizeActivityEmail(user.email)];
+  const onlineCount = staffUsers.filter((u) => isStaffOnline(lastSeenOf(u), nowMs)).length;
 
   // Add New Staff form state
   const [name, setName] = useState('');
@@ -538,10 +557,10 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
               </h3>
               <p className="text-[11px] text-slate-400 tabular-nums">
                 {isBn
-                  ? `সক্রিয়: ${fmt(staffUsers.filter((u) => u.status === 'active').length)} | কাস্টম রোল: ${fmt(
+                  ? `অ্যাকাউন্ট সক্রিয়: ${fmt(staffUsers.filter((u) => u.status === 'active').length)} | এখন অনলাইন: ${fmt(onlineCount)} | কাস্টম রোল: ${fmt(
                       staffUsers.filter((u) => u.is_custom_role).length
                     )}`
-                  : `Active: ${fmt(staffUsers.filter((u) => u.status === 'active').length)} | Custom Roles: ${fmt(
+                  : `Accounts active: ${fmt(staffUsers.filter((u) => u.status === 'active').length)} | Online now: ${fmt(onlineCount)} | Custom Roles: ${fmt(
                       staffUsers.filter((u) => u.is_custom_role).length
                     )}`}
               </p>
@@ -606,11 +625,11 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                         >
                           {user.status === 'active'
                             ? isBn
-                              ? 'সক্রিয়'
-                              : 'Active'
+                              ? 'অ্যাকাউন্ট সক্রিয়'
+                              : 'Account Active'
                             : isBn
-                            ? 'নিষ্ক্রিয়'
-                            : 'Inactive'}
+                            ? 'অ্যাকাউন্ট নিষ্ক্রিয়'
+                            : 'Account Inactive'}
                         </span>
                       </div>
 
@@ -624,6 +643,30 @@ export const UserManagementPage: React.FC<UserManagementPageProps> = ({
                           {new Date(user.created_at).toLocaleDateString(isBn ? 'bn-BD' : 'en-US')}
                         </span>
                       </div>
+
+                      {(() => {
+                        const lastSeen = lastSeenOf(user);
+                        const online = isStaffOnline(lastSeen, nowMs);
+                        return (
+                          <div
+                            className={`flex items-center gap-1.5 text-[11px] tabular-nums ${
+                              online ? 'text-emerald-300 font-semibold' : 'text-slate-400'
+                            }`}
+                            title={lastSeen ? new Date(lastSeen).toLocaleString(isBn ? 'bn-BD' : 'en-US') : undefined}
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${
+                                online ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'
+                              }`}
+                            />
+                            <span>
+                              {isBn ? 'শেষ সক্রিয়তা: ' : 'Last activity: '}
+                              {formatLastActive(lastSeen, isBn, nowMs)}
+                              {online ? (isBn ? ' · অনলাইন' : ' · Online') : ''}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {!isPrimaryAdmin ? (
