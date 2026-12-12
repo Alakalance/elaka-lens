@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NewsPost, Language, CommentItem, AdsterraAdsConfig } from '../types';
 import { t, translateCategory, formatBilingualLocation } from '../data/translations';
 import { AdBanner } from './ads/AdBanner';
+import { SmartlinkButton } from './ads/SmartlinkButton';
 import {
   X,
   Share2,
@@ -252,6 +253,9 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
                     </div>
                   )}
 
+                  {/* Smartlink mid-article, below the middle banner */}
+                  <SmartlinkButton smartlink={ads?.smartlink} lang={lang} className="my-5" />
+
                   <div className="prose max-w-none text-slate-800 dark:text-slate-200 text-base sm:text-lg leading-relaxed space-y-4 mb-6">
                     {bottomParagraphs.map((p, i) => (
                       <p key={`p-bot-${i}`}>{p}</p>
@@ -305,22 +309,8 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
             </div>
           )}
 
-          {/* Adsterra Smartlink — clearly labeled sponsored offer */}
-          {ads?.smartlink?.enabled && ads.smartlink.url && (
-            <div className="my-6 text-center">
-              <a
-                href={ads.smartlink.url}
-                target="_blank"
-                rel="sponsored noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white text-sm font-bold transition shadow-xs"
-              >
-                {lang === 'bn' ? 'স্পন্সর অফার দেখুন' : 'View Sponsored Offer'}
-              </a>
-              <div className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 mt-1">
-                {lang === 'bn' ? 'বিজ্ঞাপন' : 'Advertisement'}
-              </div>
-            </div>
-          )}
+          {/* Smartlink at article end — clearly labeled sponsored offer */}
+          <SmartlinkButton smartlink={ads?.smartlink} lang={lang} className="my-6" />
 
           {/* Tags */}
           {post.tags && post.tags.length > 0 && (

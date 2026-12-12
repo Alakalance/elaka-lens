@@ -3,6 +3,7 @@ import { NewsPost, Language, AdsterraAdsConfig } from '../types';
 import { t, translateCategory, translateAreaName } from '../data/translations';
 import { TrendingUp, ThumbsUp, Eye } from 'lucide-react';
 import { AdBanner } from './ads/AdBanner';
+import { SmartlinkButton } from './ads/SmartlinkButton';
 
 interface SidebarProps {
   popularPosts: NewsPost[];
@@ -114,6 +115,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span>{lang === 'bn' ? 'ফেসবুকে ফলো করুন' : 'Follow on Facebook'}</span>
         </a>
       </div>
+
+      {/* Smartlink button in sidebar, below the Facebook box */}
+      <SmartlinkButton smartlink={ads?.smartlink} lang={lang} />
 
       {/* 4. Sidebar Ad Slot 2 (Second Sidebar Ad) */}
       {ads?.sidebar_secondary?.enabled && (

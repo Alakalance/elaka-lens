@@ -30,6 +30,7 @@ import { ExtraPagesModal } from './components/ExtraPagesModal';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { isAreaMatch } from './data/bangladeshAreas';
 import { AdBanner } from './components/ads/AdBanner';
+import { SmartlinkButton } from './components/ads/SmartlinkButton';
 import { FloatingAdsLayer } from './components/ads/FloatingAdsLayer';
 import {
   CommunityRequestSection,
@@ -468,6 +469,11 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* Smartlink below the news list on category pages (চাকরি, সরকারি নোটিশ, শিক্ষা, …) */}
+        {selectedCategory !== 'all' && (
+          <SmartlinkButton smartlink={data.ads?.smartlink} lang={lang} className="my-6" />
+        )}
 
         {/* Newspaper-style category sections (Prothom Alo / Daily Star style):
             one block per category with its own stories, only on the
