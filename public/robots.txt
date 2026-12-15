@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin.html
 
-Sitemap: https://elakalens.local/sitemap.xml
+Sitemap: https://elaka-lens.pages.dev/sitemap.xml
