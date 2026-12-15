@@ -65,7 +65,7 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({
     .filter((p) => p.id !== post.id && (p.category === post.category || (p.location?.district && p.location.district === post.location?.district)))
     .slice(0, 3);
 
-  const currentUrl = `https://elakalens.local/news/${post.slug}.html`;
+  const currentUrl = `${window.location.origin}/news/${encodeURIComponent(post.slug || post.id)}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(currentUrl);

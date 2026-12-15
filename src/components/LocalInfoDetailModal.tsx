@@ -40,7 +40,7 @@ export const LocalInfoDetailModal: React.FC<LocalInfoDetailModalProps> = ({
   const address = lang === 'bn' ? item.location.address_bn : (item.location.address_en || item.location.address_bn);
   const timing = lang === 'bn' ? item.timing_bn : (item.timing_en || item.timing_bn);
 
-  const currentUrl = `https://elakalens.local/info/${item.slug}.html`;
+  const currentUrl = `${window.location.origin}/?category=${encodeURIComponent(item.category)}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(currentUrl);

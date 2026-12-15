@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   SiteDataState,
   NewsPost,
@@ -14,7 +14,8 @@ import { loadSiteData, saveSiteData, loadSiteDataFromSupabase, saveSiteDataToSup
 import { isSupabaseConfigured } from './lib/supabase';
 import { TopBar } from './components/TopBar';
 import { Header } from './components/Header';
-import { CategoryNav } from './components/CategoryNav';
+import { CategoryNav, CATEGORIES_LIST } from './components/CategoryNav';
+import { articlePath, slugFromPathname, applyArticleSeo, resetSeo } from './utils/seo';
 import { AreaSelectorBar, AreaFilterState } from './components/AreaSelectorBar';
 import { BreakingTicker } from './components/BreakingTicker';
 import { FeaturedNewsSection } from './components/FeaturedNewsSection';
@@ -57,8 +58,13 @@ export default function App() {
     };
   }, []);
 
-  // 2. Language State (default BN, with English switch)
-  const [lang, setLang] = useState<Language>('bn');
+  // 2. Language State (default BN, with English switch; ?lang=en from hreflang)
+  const [lang, setLang] = useState<Language>(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('lang') === 'en'
+      ? 'en'
+      : 'bn'
+  );
 
   // 3. Theme State (Dark / Light) with localStorage & system preference detection
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -91,7 +97,25 @@ export default function App() {
 
   // 4. Search and Filtering
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  // Category pages are shareable/indexable as /?category=<name>
+  // (sitemap links); old English aliases from the first sitemap also work.
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const param = new URLSearchParams(window.location.search).get('category');
+    if (!param) return 'all';
+    const aliases: Record<string, string> = {
+      local: 'স্থানীয় সংবাদ',
+      national: 'জাতীয়',
+      notice: 'সরকারি নোটিশ',
+      jobs: 'চাকরি',
+      doctor: 'ডাক্তার/হাসপাতাল',
+      market: 'বাজার দর',
+      business: 'ব্যবসা প্রতিষ্ঠান'
+    };
+    const wanted = (aliases[param] || param).normalize('NFC');
+    const match = CATEGORIES_LIST.find((c) => c.id.normalize('NFC') === wanted);
+    return match ? match.id : 'all';
+  });
   const [areaFilter, setAreaFilter] = useState<AreaFilterState>({
     division: '',
     district: '',
@@ -293,9 +317,7 @@ export default function App() {
   const totalFilteredCount = filteredNews.length + filteredLocalInfo.length;
 
   // Track page view increment
-  const handleOpenNewsPost = (post: NewsPost) => {
-    setActiveNewsPost(post);
-    // Increment views
+  const incrementViews = useCallback((post: NewsPost) => {
     updateData((prev) => {
       const currentList = prev.posts || prev.news_posts || [];
       const updated = currentList.map((p) =>
@@ -307,6 +329,96 @@ export default function App() {
         news_posts: updated
       };
     });
+    // updateData is stable in practice (setState-based); deps intentionally empty
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Article deep links: opening a story moves the URL to /news/<slug>
+  // so it can be shared/indexed; back button returns to the list.
+  const countedViewSlugs = useRef<Set<string>>(new Set());
+  const allNewsPostsRef = useRef<NewsPost[]>([]);
+  allNewsPostsRef.current = allNewsPosts;
+
+  const openPost = useCallback(
+    (post: NewsPost, push: boolean) => {
+      setActiveNewsPost(post);
+      const slug = post.slug || post.id;
+      if (!countedViewSlugs.current.has(slug)) {
+        countedViewSlugs.current.add(slug);
+        incrementViews(post);
+      }
+      if (push && typeof window !== 'undefined') {
+        const path = articlePath(post);
+        if (window.location.pathname !== path) {
+          window.history.pushState({ elakaNews: slug }, '', path);
+        }
+      }
+    },
+    [incrementViews]
+  );
+
+  const handleOpenNewsPost = (post: NewsPost) => openPost(post, true);
+
+  const handleCloseNewsPost = useCallback(() => {
+    setActiveNewsPost(null);
+    if (typeof window === 'undefined') return;
+    if (slugFromPathname(window.location.pathname)) {
+      // We pushed this article onto history: back returns to the list.
+      // A direct landing on the article has no marker: go home instead.
+      if ((window.history.state as { elakaNews?: string } | null)?.elakaNews) {
+        window.history.back();
+      } else {
+        window.history.pushState(null, '', '/');
+      }
+    }
+  }, []);
+
+  // Open the article named in the URL once its data has loaded
+  // (local copy first, then Supabase), and follow back/forward.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const slug = slugFromPathname(window.location.pathname);
+    if (!slug) return;
+    if (activeNewsPost && (activeNewsPost.slug === slug || activeNewsPost.id === slug)) return;
+    const post = allNewsPosts.find(
+      (p) => p.status === 'published' && (p.slug === slug || p.id === slug)
+    );
+    if (post) openPost(post, false);
+  }, [allNewsPosts, activeNewsPost, openPost]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const slug = slugFromPathname(window.location.pathname);
+      if (!slug) {
+        setActiveNewsPost(null);
+        return;
+      }
+      const post = allNewsPostsRef.current.find(
+        (p) => p.status === 'published' && (p.slug === slug || p.id === slug)
+      );
+      if (post) openPost(post, false);
+      else setActiveNewsPost(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [openPost]);
+
+  // Per-article title/meta/canonical/JSON-LD while a story is open.
+  useEffect(() => {
+    if (activeNewsPost) applyArticleSeo(activeNewsPost, lang);
+    else resetSeo();
+  }, [activeNewsPost, lang]);
+
+  const handleSelectCategory = (cat: string) => {
+    setSelectedCategory(cat);
+    setActiveNewsPost(null);
+    if (typeof window !== 'undefined') {
+      const path = cat === 'all' ? '/' : `/?category=${encodeURIComponent(cat)}`;
+      if (window.location.pathname + window.location.search !== path) {
+        window.history.pushState(null, '', path);
+      }
+    }
   };
 
   const handleOpenLocalInfo = (item: LocalInfoItem) => {
@@ -323,6 +435,10 @@ export default function App() {
     setSelectedCategory('all');
     setSearchQuery('');
     setAreaFilter({ division: '', district: '', upazila: '', union: '' });
+    setActiveNewsPost(null);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/');
+    }
   };
 
   // Dedicated admin address: visiting /admin shows only the admin
@@ -374,7 +490,7 @@ export default function App() {
       <CategoryNav
         lang={lang}
         selectedCategory={selectedCategory}
-        onSelectCategory={(cat) => setSelectedCategory(cat)}
+        onSelectCategory={handleSelectCategory}
       />
 
       {/* 4. Area Selector Bar (Division -> District -> Upazila -> Union) */}
@@ -484,7 +600,7 @@ export default function App() {
             lang={lang}
             onPostClick={handleOpenNewsPost}
             onSelectCategory={(cat) => {
-              setSelectedCategory(cat);
+              handleSelectCategory(cat);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -575,7 +691,7 @@ export default function App() {
         lang={lang}
         onOpenPage={(pageId) => setActiveExtraPage(pageId)}
         onSelectCategory={(cat) => {
-          setSelectedCategory(cat);
+          handleSelectCategory(cat);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         settings={data.settings}
@@ -590,11 +706,14 @@ export default function App() {
           comments={data.comments}
           lang={lang}
           ads={data.ads}
-          onClose={() => setActiveNewsPost(null)}
-          onSelectRelated={(p) => setActiveNewsPost(p)}
+          onClose={handleCloseNewsPost}
+          onSelectRelated={(p) => handleOpenNewsPost(p)}
           onAddComment={handleAddComment}
           onOpenAdvertise={() => {
             setActiveNewsPost(null);
+            if (typeof window !== 'undefined' && slugFromPathname(window.location.pathname)) {
+              window.history.pushState(null, '', '/');
+            }
             setActiveExtraPage('advertise');
           }}
         />
