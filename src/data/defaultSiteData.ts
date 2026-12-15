@@ -21,7 +21,7 @@ export const INITIAL_SITE_DATA: SiteDataState = {
       meta_title: 'এলাকালেন্স | ElakaLens - আপনার এলাকার খবর ও দরকারি তথ্য',
       meta_description: 'বাংলাদেশের ৮ বিভাগ, ৬৪ জেলা ও সকল উপজেলার বিশ্বস্ত স্থানীয় সংবাদ, সরকারি নোটিশ, জরুরি ডাক্তার, বাজার দর ও রক্তের সন্ধান।',
       keywords: 'local news bangladesh, elakalens, upazila news, dhaka local info, doctor list, market price, govt notices',
-      canonical_url: 'https://elakalens.local/'
+      canonical_url: 'https://elaka-lens.pages.dev/'
     },
     breaking_ticker_active: true,
     customRoles: [],

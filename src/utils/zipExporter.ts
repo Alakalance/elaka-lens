@@ -56,19 +56,19 @@ export async function exportNetlifyZip(siteData: SiteDataState): Promise<Blob> {
     icons: [{ src: "/assets/favicon.svg", sizes: "64x64", type: "image/svg+xml" }]
   }, null, 2));
 
-  zip.file('robots.txt', "User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: https://elakalens.local/sitemap.xml\n");
+  zip.file('robots.txt', "User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: https://elaka-lens.pages.dev/sitemap.xml\n");
   
   // Dynamic sitemap
   let sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
-  sitemapXml += `  <url><loc>https://elakalens.local/</loc><priority>1.0</priority></url>\n`;
+  sitemapXml += `  <url><loc>https://elaka-lens.pages.dev/</loc><priority>1.0</priority></url>\n`;
   for (const post of siteData.posts) {
     if (post.status === 'published') {
-      sitemapXml += `  <url><loc>https://elakalens.local/news/${post.slug}.html</loc><priority>0.8</priority></url>\n`;
+      sitemapXml += `  <url><loc>https://elaka-lens.pages.dev/news/${post.slug}</loc><priority>0.8</priority></url>\n`;
     }
   }
   for (const info of siteData.local_info) {
     if (info.status === 'published') {
-      sitemapXml += `  <url><loc>https://elakalens.local/info/${info.slug}.html</loc><priority>0.7</priority></url>\n`;
+      sitemapXml += `  <url><loc>https://elaka-lens.pages.dev/?category=${encodeURIComponent(info.category)}</loc><priority>0.7</priority></url>\n`;
     }
   }
   sitemapXml += `</urlset>`;
@@ -173,7 +173,7 @@ console.log('ElakaLens Admin Ready');
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(desc)}">
   <meta property="og:image" content="${escapeHtml(post.image)}">
-  <meta property="og:url" content="https://elakalens.local/news/${post.slug}.html">
+  <meta property="og:url" content="https://elaka-lens.pages.dev/news/${post.slug}">
   <meta property="og:site_name" content="এলাকালেন্স | ElakaLens">
   
   <!-- Twitter -->
@@ -200,7 +200,7 @@ console.log('ElakaLens Admin Ready');
       "name": "এলাকালেন্স",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://elakalens.local/assets/logo.svg"
+        "url": "https://elaka-lens.pages.dev/assets/logo.svg"
       }
     },
     "description": "${escapeHtml(desc)}"
@@ -255,7 +255,7 @@ console.log('ElakaLens Admin Ready');
   <meta name="description" content="${escapeHtml(desc)}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(desc)}">
-  <meta property="og:image" content="https://elakalens.local/assets/og-default.svg">
+  <meta property="og:image" content="https://elaka-lens.pages.dev/assets/og-default.svg">
   <link rel="stylesheet" href="../styles.css">
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
